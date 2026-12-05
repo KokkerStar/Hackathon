@@ -55,3 +55,34 @@ test('completionSummary: confirm-dialog body for the payer', () => {
   assert.equal(completionSummary({ type: 'offer', price_type: 'free', price_amount: null }, 'Anna'), 'Wykonawca otrzyma 10 SC bonusu od Swap it.');
   assert.equal(completionSummary({ type: 'need', price_type: 'negotiable', price_amount: null }), 'Wykonawca otrzyma 10 SC bonusu od Swap it.');
 });
+
+test('needFundsWarning: priced need above the author balance warns, otherwise empty', async () => {
+  const { needFundsWarning } = await import('../../public/assets/js/lib/wallet.js');
+  const nb = ' ';
+  assert.equal(
+    needFundsWarning({ type: 'need', price_type: 'fixed', price_amount: 1300 }, 190),
+    `Masz 190 SC. Żeby zapłacić za pomoc, potrzebujesz 1${nb}300 SC w chwili, gdy ktoś podejmie zlecenie.`,
+  );
+  assert.ok(needFundsWarning({ type: 'need', price_type: 'negotiable', price_amount: 200 }, 190));
+  assert.equal(needFundsWarning({ type: 'need', price_type: 'fixed', price_amount: 190 }, 190), '');
+  assert.equal(needFundsWarning({ type: 'offer', price_type: 'fixed', price_amount: 5000 }, 190), '');
+  assert.equal(needFundsWarning({ type: 'need', price_type: 'free', price_amount: 5000 }, 190), '');
+  assert.equal(needFundsWarning({ type: 'need', price_type: 'negotiable', price_amount: null }, 190), '');
+  assert.equal(needFundsWarning({ type: 'need', price_type: 'fixed', price_amount: 5000 }, null), '');
+});
+
+test('fundsErrorEarnLink: the "how to earn" link only for the taker of an offer (own shortage)', async () => {
+  const { fundsErrorEarnLink } = await import('../../public/assets/js/lib/wallet.js');
+  assert.equal(fundsErrorEarnLink('offer'), true);
+  assert.equal(fundsErrorEarnLink('need'), false);
+});
+
+test('awaitingConfirmation: provider side of a taken, not completed order', async () => {
+  const { awaitingConfirmation } = await import('../../public/assets/js/lib/wallet.js');
+  assert.equal(awaitingConfirmation({ can_complete: false, completed_at: null }, 'taken'), true);
+  assert.equal(awaitingConfirmation({ can_complete: false, completed_at: null }, 'takeovers'), true);
+  assert.equal(awaitingConfirmation({ can_complete: true, completed_at: null }, 'takeovers'), false);
+  assert.equal(awaitingConfirmation({ can_complete: false, completed_at: '2026-12-01 10:00:00' }, 'taken'), false);
+  assert.equal(awaitingConfirmation({ can_complete: false, completed_at: null }, 'active'), false);
+  assert.equal(awaitingConfirmation({ can_complete: false, completed_at: null }, 'closed'), false);
+});

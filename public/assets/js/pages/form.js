@@ -6,6 +6,8 @@ import { LIMITS, PRICE_TYPES, effectiveAmount, payloadAmount, validateListing } 
 import { mountHeader } from '../components/header.js';
 import { icon } from '../components/icons.js';
 import { toast } from '../components/toast.js';
+import { scNote } from '../components/scNotes.js';
+import { needFundsWarning } from '../lib/wallet.js';
 
 const root = document.getElementById('form-root');
 const editId = (() => {
@@ -18,6 +20,8 @@ let cities = [];
 let form;
 let submitBtn;
 const touched = new Set();
+/** Viewer's Swapcoin balance (for the priced-need warning); null when unknown. */
+let balance = null;
 
 mountHeader();
 init();
@@ -29,6 +33,7 @@ async function init() {
     location.replace(`login.html?next=${encodeURIComponent(next)}`);
     return;
   }
+  balance = user.sc_balance ?? null;
   try {
     const [cats, cts, listing] = await Promise.all([
       apiGet('api/categories'),
@@ -136,6 +141,8 @@ function renderForm(listing) {
       h('label', { class: 'field__label', id: 'price_amount-label', for: 'price_amount' }, amountLabel(priceType)),
       h('input', { class: 'input', id: 'price_amount', name: 'price_amount', type: 'text', inputmode: 'numeric', autocomplete: 'off', placeholder: '0', value: amountVal === '' ? '' : String(amountVal), 'aria-describedby': 'price_amount-error' }),
       errorSlot('price_amount'),
+      // Non-blocking: the author of a need pays, and a take is refused while they cannot cover the price.
+      h('div', { class: 'lform__sc-warn', id: 'need-funds-warning', 'aria-live': 'polite' }),
     ),
     h(
       'div',
@@ -163,6 +170,7 @@ function renderForm(listing) {
   document.title = `${editId ? 'Edytuj ogłoszenie' : 'Dodaj ogłoszenie'} – Swap it`;
   root.replaceChildren(form);
   wire();
+  updateNeedWarning();
   updateCounters();
 }
 
@@ -233,7 +241,17 @@ const FIELD_NAMES = ['type', 'category_id', 'title', 'description', 'price_type'
 function runValidation(all = false) {
   const errors = validateListing(values());
   for (const name of FIELD_NAMES) setError(name, all || touched.has(name) ? errors[name] : '');
+  updateNeedWarning();
   return errors;
+}
+
+function updateNeedWarning() {
+  const slot = document.getElementById('need-funds-warning');
+  if (!slot) return;
+  const v = values();
+  const text = needFundsWarning({ type: v.type, price_type: v.price_type, price_amount: payloadAmount(v.price_type, v.price_amount) }, balance);
+  if (slot.textContent === text) return;
+  slot.replaceChildren(...(text ? [scNote(text)] : []));
 }
 
 function wire() {
@@ -253,6 +271,7 @@ function wire() {
   bind(form.elements.available_from, 'available_from', ['change']);
   bind(form.elements.available_to, 'available_to', ['change']);
   for (const r of form.elements.category_id) r.addEventListener('change', touch('category_id'));
+  for (const r of form.elements.type) r.addEventListener('change', updateNeedWarning);
   for (const r of form.elements.price_type) {
     r.addEventListener('change', () => {
       const pt = form.elements.price_type.value;

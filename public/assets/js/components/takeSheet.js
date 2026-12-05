@@ -4,7 +4,7 @@ import { h } from '../lib/dom.js';
 import { hasSession, goToLogin, isAuthError } from '../lib/auth.js';
 import { icon } from './icons.js';
 import { toast } from './toast.js';
-import { paymentSummary } from '../lib/wallet.js';
+import { paymentSummary, fundsErrorEarnLink } from '../lib/wallet.js';
 import { scNote, showFundsError, isFundsError } from './scNotes.js';
 
 const MESSAGE_MAX = 500;
@@ -158,7 +158,9 @@ export function openTakeSheet(item, { onTaken, onGone, opener } = {}) {
         return;
       }
       if (isFundsError(err)) {
-        showFundsError(error, err?.message);
+        // Offer: the taker is short (link to earning SC). Need: the author cannot pay – server message only.
+        showFundsError(error, err?.message, { earnLink: fundsErrorEarnLink(type) });
+        confirmBtn.focus({ preventScroll: true });
         return;
       }
       error.textContent = err?.fields?.message || err?.message || 'Nie udało się przejąć ogłoszenia. Spróbuj ponownie.';

@@ -76,3 +76,28 @@ export function completionSummary(listing, providerName = '') {
   const who = String(providerName ?? '').trim() || 'Wykonawca';
   return `${who} otrzyma ${formatSc(listing.price_amount)} z Twojego portfela, a dodatkowo ${bonus} bonusu od Swap it.`;
 }
+
+/**
+ * Listing form: warning for a priced need whose amount exceeds the author's balance ("" otherwise).
+ * The author of a need pays, and a take is refused while they cannot cover the price.
+ */
+export function needFundsWarning(listing, balance) {
+  if (listing?.type !== 'need' || !isPriced(listing)) return '';
+  if (balance === null || balance === undefined || !Number.isFinite(Number(balance))) return '';
+  const amount = Number(listing.price_amount);
+  if (amount <= Number(balance)) return '';
+  return `Masz ${formatSc(balance)}. Żeby zapłacić za pomoc, potrzebujesz ${formatSc(amount)} w chwili, gdy ktoś podejmie zlecenie.`;
+}
+
+/** A 402 on take shows "how to earn Swapcoins" only when the shortage is the taker's own (offers). */
+export function fundsErrorEarnLink(listingType) {
+  return listingType !== 'need';
+}
+
+/**
+ * "Moje": the provider of a taken order waits for the payer's confirmation.
+ * key is the list: "taken" (my listings taken by others) or "takeovers" (listings I took).
+ */
+export function awaitingConfirmation(item, key) {
+  return (key === 'taken' || key === 'takeovers') && !item?.can_complete && !item?.completed_at;
+}

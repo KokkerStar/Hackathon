@@ -10,12 +10,14 @@ export function scNote(text, { id } = {}) {
   return h('p', { class: 'sc-note', id }, icon('coin', { size: 18 }), h('span', {}, text));
 }
 
-/** Fills an error slot (role="alert") with the "not enough Swapcoins" message and a link to the quests. */
-export function showFundsError(slot, message) {
+/**
+ * Fills an error slot (role="alert") with the server's "not enough Swapcoins" message.
+ * earnLink adds a link to the quests – only when the shortage is the viewer's own.
+ */
+export function showFundsError(slot, message, { earnLink = true } = {}) {
   slot.replaceChildren(
     h('span', {}, message || 'Masz za mało Swapcoinów.'),
-    ' ',
-    h('a', { class: 'sc-error__link', href: EARN_HREF }, EARN_LABEL),
+    ...(earnLink ? [' ', h('a', { class: 'sc-error__link', href: EARN_HREF }, EARN_LABEL)] : []),
   );
   slot.hidden = false;
 }

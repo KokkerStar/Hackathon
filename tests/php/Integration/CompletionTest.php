@@ -200,6 +200,30 @@ final class CompletionTest extends HttpServerTestCase
         $this->assertSame(0, (int) self::$pdo->query("SELECT COUNT(*) FROM takeovers WHERE listing_id = $lid")->fetchColumn());
     }
 
+    public function testTakePricedNeedWhenAuthorCannotPay402(): void
+    {
+        [, $acsrf] = $this->signUp('author@comp.test');
+        $lid = $this->create($acsrf, 'need', 5000); // author has ~105 SC
+        [$tid, $tcsrf] = $this->signUp('taker@comp.test');
+        $this->topUp($tid, 10000); // the taker's own money does not matter for a need
+        [$s, $b] = $this->take($lid, $tcsrf);
+        $this->assertSame(402, $s);
+        $this->assertSame('insufficient_funds', $b['error']['code']);
+        $this->assertSame('Autor tego ogłoszenia nie ma teraz wystarczająco Swapcoinów, żeby zapłacić za pomoc.', $b['error']['message']);
+        $this->assertSame('active', self::$pdo->query("SELECT status FROM listings WHERE id = $lid")->fetchColumn());
+        $this->assertSame(0, (int) self::$pdo->query("SELECT COUNT(*) FROM takeovers WHERE listing_id = $lid")->fetchColumn());
+    }
+
+    public function testTakePricedNeedWhenAuthorCanPay201(): void
+    {
+        [$aid, $acsrf] = $this->signUp('author@comp.test');
+        $lid = $this->create($acsrf, 'need', 105); // exactly the author's balance (100 + 5 listing reward)
+        $this->assertSame(105, $this->balance($aid));
+        [, $tcsrf] = $this->signUp('taker@comp.test');
+        [$s, $b] = $this->take($lid, $tcsrf);
+        $this->assertSame(201, $s, json_encode($b));
+    }
+
     public function testMeTakeoversExposesCanComplete(): void
     {
         [$lid] = $this->scenario('offer', 100, 0, 500);
