@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Załóż konto – Podaj Dalej</title>
+  <meta name="theme-color" content="#1f5c43" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121815" media="(prefers-color-scheme: dark)">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,500..700,100&display=swap">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/layout.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <script type="module" src="assets/js/pages/auth.js"></script>
+</head>
+<body class="page-auth" data-auth="register">
+  <a class="skip-link" href="#auth-form">Przejdź do formularza</a>
+  <header class="site-header" id="site-header">
+    <div class="site-header__inner container"><span class="brand"><span class="brand__name">Podaj <em>Dalej</em></span></span></div>
+  </header>
+
+  <main class="container" id="main">
+    <section class="auth-card" aria-labelledby="auth-title">
+      <h1 class="auth-card__title" id="auth-title">Załóż konto</h1>
+      <p class="auth-card__lead">Dołącz do sąsiadów: oferuj swoje umiejętności i szukaj pomocy w okolicy.</p>
+      <div id="form-error" class="form-error" role="alert" hidden></div>
+      <form id="auth-form" novalidate>
+        <div class="field"><label class="field__label" for="email">Adres e-mail</label><input class="input" id="email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="190" required aria-describedby="email-error"><p class="field-error" id="email-error" hidden></p></div>
+        <div class="field"><label class="field__label" for="display_name">Imię lub pseudonim</label><input class="input" id="display_name" name="display_name" type="text" autocomplete="nickname" minlength="2" maxlength="60" required aria-describedby="display_name-error"><p class="field-error" id="display_name-error" hidden></p></div>
+        <div class="field"><label class="field__label" for="password">Hasło (min. 8 znaków)</label><input class="input" id="password" name="password" type="password" autocomplete="new-password" minlength="8" required aria-describedby="password-error"><p class="field-error" id="password-error" hidden></p></div>
+        <div class="field"><label class="field__label" for="city_id">Miasto (opcjonalnie)</label><span class="select-wrap"><select class="input" id="city_id" name="city_id" aria-describedby="city_id-error"><option value="">Nie podaję</option></select><svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span><p class="field-error" id="city_id-error" hidden></p></div>
+        <button class="btn btn--primary btn--block" type="submit" id="submit">Załóż konto</button>
+      </form>
+      <p class="auth-card__alt">Masz już konto? <a id="alt-link" href="login.html">Zaloguj się</a></p>
+    </section>
+  </main>
+
+  <footer class="site-footer container">
+    <p>Podaj Dalej – nie marnuj czasu, umiejętności ani rzeczy. Pomagajmy sobie po sąsiedzku.</p>
+  </footer>
+</body>
+</html>

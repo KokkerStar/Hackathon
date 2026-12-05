@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Auth\SessionGuard;
 use App\Http\ApiException;
 use App\Http\JsonResponse;
 use App\Http\Request;
@@ -40,9 +41,8 @@ final class ListingController
         return JsonResponse::ok($listing);
     }
 
-    /** Task 5 wires SessionGuard here; until then every request is anonymous. */
     private function viewerId(): ?int
     {
-        return null;
+        return SessionGuard::currentUserId();
     }
 }

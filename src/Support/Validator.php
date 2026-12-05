@@ -89,6 +89,12 @@ final class Validator
         return $this->fail($field, 'Nieprawidłowa data');
     }
 
+    /** Records a custom error for a field (first error per field wins). */
+    public function add(string $field, string $message): void
+    {
+        $this->fail($field, $message);
+    }
+
     public function assertValid(): void
     {
         if ($this->errors) {

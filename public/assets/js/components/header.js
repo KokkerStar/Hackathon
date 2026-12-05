@@ -1,12 +1,35 @@
 // Site header: wordmark, "Dodaj ogłoszenie" and the auth slot (#auth-slot, wired in Task 5).
 import { h } from '../lib/dom.js';
 import { icon } from './icons.js';
+import { fetchMe, logout } from '../lib/auth.js';
 
 export function renderAuthSlot(slot, user = null) {
+  if (!user) {
+    const next = encodeURIComponent(location.pathname.split('/').pop() + location.search);
+    slot.replaceChildren(
+      h('a', { class: 'btn btn--ghost btn--sm', href: `login.html?next=${next}` }, icon('user', { size: 18 }), h('span', {}, 'Zaloguj się')),
+    );
+    return;
+  }
   slot.replaceChildren(
-    user
-      ? h('span', { class: 'auth-user' }, icon('user', { size: 18 }), h('span', { class: 'auth-user__name' }, user.display_name))
-      : h('a', { class: 'btn btn--ghost btn--sm', href: 'login.html' }, icon('user', { size: 18 }), h('span', {}, 'Zaloguj się')),
+    h(
+      'span',
+      { class: 'auth-user' },
+      icon('user', { size: 18 }),
+      h('span', { class: 'auth-user__name' }, user.display_name),
+      h(
+        'button',
+        {
+          class: 'btn btn--ghost btn--sm auth-user__logout',
+          type: 'button',
+          onClick: async () => {
+            await logout().catch(() => {});
+            renderAuthSlot(slot, null);
+          },
+        },
+        'Wyloguj',
+      ),
+    ),
   );
 }
 
@@ -31,5 +54,6 @@ export function mountHeader(root = document.getElementById('site-header')) {
     ),
   );
   renderAuthSlot(authSlot, null);
+  fetchMe().then((user) => user && renderAuthSlot(authSlot, user));
   return { authSlot };
 }
