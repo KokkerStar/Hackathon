@@ -4,6 +4,8 @@ Aplikacja to statyczny frontend (`public/`) + API w czystym PHP (`public/api/ind
 
 > **Wdrożenie na serwer produkcyjny jest krokiem ręcznym.** W repozytorium nie ma skryptu ani danych dostępowych do hostingu. Poniższa instrukcja została sprawdzona lokalnie (patrz „Weryfikacja lokalna”), ale nie na prawdziwym hostingu.
 
+> Uruchomienie lokalne (Docker albo PHP + MySQL na komputerze) opisuje [uruchomienie-lokalne.md](uruchomienie-lokalne.md). Ten plik dotyczy wdrożenia na serwer.
+
 ## Wymagania
 
 - PHP >= 8.2 z rozszerzeniami `pdo_mysql` i `mbstring`
@@ -22,8 +24,8 @@ Aplikacja to statyczny frontend (`public/`) + API w czystym PHP (`public/api/ind
    ```
    DB_HOST=127.0.0.1
    DB_PORT=3306
-   DB_NAME=podaj
-   DB_USER=podaj
+   DB_NAME=swapit
+   DB_USER=swapit
    DB_PASS=<hasło>
    ```
    Zmienne środowiskowe o tych samych nazwach mają pierwszeństwo przed `.env`.
@@ -37,7 +39,7 @@ Aplikacja to statyczny frontend (`public/`) + API w czystym PHP (`public/api/ind
 ## Hosting współdzielony
 
 - **Docroot musi wskazywać na `public/`**, a nie na główny katalog projektu. Dzięki temu `src/`, `vendor/`, `database/` i `.env` nie są dostępne z sieci.
-- `.env` jest szukany w **głównym katalogu projektu** (`src/Support/Db.php`: dwa poziomy nad `src/Support`, czyli obok `composer.json`), czyli poza docrootem. Jeśli host wymusza docroot `public_html/`, wgraj projekt np. do `~/podaj/`, a zawartość `public/` do `public_html/` (lub zrób dowiązanie `public_html` → `~/podaj/public`). Ścieżki w `public/api/index.php` (`dirname(__DIR__, 2)`) zakładają, że `public/` leży wewnątrz katalogu projektu; przy rozdzieleniu katalogów popraw je ręcznie. Prostsza jest zmiana docrootu w panelu na `~/podaj/public`.
+- `.env` jest szukany w **głównym katalogu projektu** (`src/Support/Db.php`: dwa poziomy nad `src/Support`, czyli obok `composer.json`), czyli poza docrootem. Jeśli host wymusza docroot `public_html/`, wgraj projekt np. do `~/swapit/`, a zawartość `public/` do `public_html/` (lub zrób dowiązanie `public_html` → `~/swapit/public`). Ścieżki w `public/api/index.php` (`dirname(__DIR__, 2)`) zakładają, że `public/` leży wewnątrz katalogu projektu; przy rozdzieleniu katalogów popraw je ręcznie. Prostsza jest zmiana docrootu w panelu na `~/swapit/public`.
 - Bez dostępu do SSH: uruchom `composer install --no-dev` lokalnie i wgraj `vendor/`; migracje można wykonać lokalnie, wskazując zdalną bazę w `.env`, albo zaimportować `database/migrations/*.sql` (a dla demo `database/seed/{categories,cities,demo}.sql`) przez phpMyAdmin, w tej kolejności.
 - `public/api/.htaccess` kieruje każde żądanie niebędące plikiem do `public/api/index.php`. Na nginx odpowiednik: `location /api/ { try_files $uri /api/index.php?$query_string; }` z przekazaniem do PHP-FPM.
 
@@ -46,7 +48,7 @@ Wbudowany serwer `php -S` jest jednowątkowy i służy wyłącznie do rozwoju i 
 ## Lista kontrolna przed uruchomieniem
 
 - [ ] HTTPS włączone dla całej domeny (przekierowanie z HTTP).
-- [ ] Ciasteczko sesji `podaj_sid` ma flagę `Secure`: aplikacja ustawia ją automatycznie, gdy żądanie przyszło po HTTPS (`$_SERVER['HTTPS']`, `REQUEST_SCHEME=https` albo port 443; `SessionGuard::useSecureCookie`). Za proxy terminującym TLS ustaw `TRUST_PROXY=1`, wtedy brany jest pod uwagę `X-Forwarded-Proto`. Zmienne `TRUST_PROXY` i `SESSION_SECURE` czytane są wyłącznie ze środowiska procesu (nie z `.env`). `SESSION_SECURE=0|1` wymusza wartość (np. `0` dla demo po zwykłym HTTP w sieci lokalnej). Sprawdź w narzędziach przeglądarki, że po zalogowaniu ma `Secure`, `HttpOnly`, `SameSite=Lax`.
+- [ ] Ciasteczko sesji `swapit_sid` ma flagę `Secure`: aplikacja ustawia ją automatycznie, gdy żądanie przyszło po HTTPS (`$_SERVER['HTTPS']`, `REQUEST_SCHEME=https` albo port 443; `SessionGuard::useSecureCookie`). Za proxy terminującym TLS ustaw `TRUST_PROXY=1`, wtedy brany jest pod uwagę `X-Forwarded-Proto`. Zmienne `TRUST_PROXY` i `SESSION_SECURE` czytane są wyłącznie ze środowiska procesu (nie z `.env`). `SESSION_SECURE=0|1` wymusza wartość (np. `0` dla demo po zwykłym HTTP w sieci lokalnej). Sprawdź w narzędziach przeglądarki, że po zalogowaniu ma `Secure`, `HttpOnly`, `SameSite=Lax`.
 - [ ] `display_errors=0` (w `php.ini` albo `.user.ini`), `log_errors=1`. Nieobsłużone błędy API są logowane przez `error_log` i zwracają klientowi tylko `internal_error`.
 - [ ] `.env` nie jest dostępny z sieci (sprawdź `https://domena/.env` → 404) i nie jest w repozytorium (jest w `.gitignore`).
 - [ ] Użytkownik MySQL ma tylko uprawnienia do bazy aplikacji.
@@ -64,12 +66,12 @@ Na czystej kopii repozytorium (`git archive HEAD`, bez `vendor/` i `node_modules
 
 ```
 composer install --no-dev                      # OK: autoload.php wygenerowany
-php database/migrate.php --fresh --seed        # z .env wskazującym na bazę podaj_docs: migrated 001, 002; seeded categories, cities, demo
+php database/migrate.php --fresh --seed        # z .env wskazującym na bazę swapit_docs: migrated 001, 002; seeded categories, cities, demo
 php -S 127.0.0.1:8099 -t public public/router.php
 curl http://127.0.0.1:8099/                    # 200
 curl "http://127.0.0.1:8099/api/listings?q=%C5%B9d%C5%BAb%C5%82o"   # zwraca ogłoszenie „…Źdźbło-projekt w ogrodzie”
 ```
 
-Testy na tym samym kodzie: `vendor/bin/phpunit` – 134 testy OK; `npm run test:js` – 38/38; `npm run test:e2e` – 2/2 (przejście scenariusza na telefonie 390×844, własna baza `podaj_e2e`).
+Testy na tym samym kodzie: `vendor/bin/phpunit` – 134 testy OK; `npm run test:js` – 38/38; `npm run test:e2e` – 2/2 (przejście scenariusza na telefonie 390×844, własna baza `swapit_e2e`).
 
 Test E2E na zdalnym adresie nie jest możliwy bez zmian: `playwright.config.mjs` sam uruchamia lokalny serwer i bazę.

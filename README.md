@@ -1,4 +1,4 @@
-# Podaj Dalej – tablica usług
+# Swap it – tablica usług
 
 Lokalna tablica wymiany usług („Nie marnuj – podaj dalej”). Ktoś oferuje swój czas lub umiejętność albo zgłasza potrzebę, społeczność głosuje łapkami, a inna osoba **przejmuje** ogłoszenie: znika ono z tablicy, a obie strony dostają dane kontaktowe. Projekt hackathonowy.
 
@@ -15,26 +15,35 @@ PHP >= 8.2 bez frameworka (własny router, PDO, sesje), MySQL >= 8.0.16, HTML/CS
 
 ## Szybki start (lokalnie)
 
-Wymagania: PHP 8.2+ z `pdo_mysql` i `mbstring`, Composer, MySQL 8 (albo `docker compose up -d db`), Node 22 (tylko do testów).
+Pełna instrukcja krok po kroku: [docs/uruchomienie-lokalne.md](docs/uruchomienie-lokalne.md).
+
+**Docker (zalecane, wymaga tylko Docker Desktop):**
+
+```
+docker compose up -d --build                                   # MySQL + Apache/PHP, composer install w kontenerze
+docker compose exec web php database/migrate.php --fresh --seed  # baza + dane demo
+```
+
+Aplikacja: http://localhost:8080/ (konta demo `*@example.pl`, hasło `demo1234`, np. anna.kowalska@example.pl). MySQL z kontenera jest dostępny z hosta na porcie 3307.
+
+**Bez Dockera:** PHP 8.2+ z `pdo_mysql` i `mbstring`, Composer, MySQL 8.0.16+ (nie MariaDB), Node 22 (tylko do testów).
 
 ```
 composer install
 cp .env.example .env                              # dane dostępowe do MySQL
-php database/migrate.php --fresh --seed           # baza + dane demo (konta *@example.pl, hasło demo1234)
+php database/migrate.php --fresh --seed           # baza + dane demo
 php -S localhost:8080 -t public public/router.php
 ```
 
-Aplikacja: http://localhost:8080/ . Flagi `migrate.php`: `--fresh` (kasuje bazę), `--seed` (kategorie, miasta, dane demo), `--db=NAZWA`.
-
-Alternatywnie `docker compose up` uruchamia MySQL i Apache z PHP na http://localhost:8080/ (bazę trzeba wypełnić poleceniem `migrate.php` z hosta).
+Flagi `migrate.php`: `--fresh` (kasuje bazę), `--seed` (kategorie, miasta, dane demo), `--db=NAZWA`.
 
 ## Testy
 
 ```
-php database/migrate.php --fresh --seed --db=podaj_test   # baza testowa (phpunit.xml używa podaj_test)
+php database/migrate.php --fresh --seed --db=swapit_test   # baza testowa (phpunit.xml używa swapit_test)
 vendor/bin/phpunit                                         # testy PHP (API, serwisy)
 npm install && npm run test:js                             # testy JS (node --test tests/js)
-npm run test:e2e                                           # E2E w Playwright, telefon 390x844, własna baza podaj_e2e
+npm run test:e2e                                           # E2E w Playwright, telefon 390x844, własna baza swapit_e2e
 ```
 
 Ostatni wynik: PHPUnit 134 testy OK, JS 38/38, E2E 2/2.
