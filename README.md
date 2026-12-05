@@ -37,7 +37,7 @@ npm install && npm run test:js                             # testy JS (node --te
 npm run test:e2e                                           # E2E w Playwright, telefon 390x844, własna baza podaj_e2e
 ```
 
-Ostatni wynik: PHPUnit 118 testów OK, JS 38/38, E2E 2/2.
+Ostatni wynik: PHPUnit 134 testy OK, JS 38/38, E2E 2/2.
 
 ## Struktura
 
