@@ -11,7 +11,7 @@ use App\Wallet\WalletService;
 use PDO;
 use Throwable;
 
-/** Payer confirms the order is done: transfers the price to the provider; may trigger the referral bonus. */
+/** Payer confirms the order is done: transfers the price to the provider; may trigger the referral bonus (priced deals only). */
 final class CompletionService
 {
     public function __construct(private readonly ?PDO $pdo = null)
@@ -75,7 +75,7 @@ final class CompletionService
                 $wallet->debit($payer, $amount, 'order_payment', "Opłata za „{$title}”", $listingId);
                 $wallet->credit($provider, $amount, 'order_earning', "Zapłata za realizację „{$title}”", $listingId);
             }
-            (new ReferralService($pdo, $wallet))->onFirstCompletion($payer, $provider);
+            (new ReferralService($pdo, $wallet))->onFirstCompletion($payer, $provider, $amount);
             $balance = $wallet->balance($userId);
             $pdo->commit();
         } catch (Throwable $e) {

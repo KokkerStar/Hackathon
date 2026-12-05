@@ -68,15 +68,16 @@ final class ReferralTest extends HttpServerTestCase
         return $b['csrf_token'];
     }
 
-    /** $seller offers (free), $buyer takes and confirms: buyer pays, seller provides. */
-    private function deal(string $seller, string $buyer, string $title = 'RF Zlecenie'): void
+    /** $seller offers (priced by default, free when $price is null), $buyer takes and confirms: buyer pays, seller provides. */
+    private function deal(string $seller, string $buyer, string $title = 'RF Zlecenie', ?int $price = 10): void
     {
         $csrf = $this->login($seller);
         [$s, $b] = $this->call('POST', '/api/listings', [
             'type' => 'offer', 'category_id' => 1, 'title' => $title,
-            'description' => 'Opis ogłoszenia na potrzeby testów poleceń.', 'price_type' => 'free', 'city_id' => 1,
+            'description' => 'Opis ogłoszenia na potrzeby testów poleceń.',
+            'price_type' => $price === null ? 'free' : 'fixed', 'price_amount' => $price, 'city_id' => 1,
         ], ['X-CSRF-Token' => $csrf]);
-        $this->assertSame(201, $s);
+        $this->assertSame(201, $s, json_encode($b));
         $lid = $b['id'];
         $csrf = $this->login($buyer);
         [$s] = $this->call('POST', "/api/listings/$lid/take", [], ['X-CSRF-Token' => $csrf]);
@@ -187,14 +188,67 @@ final class ReferralTest extends HttpServerTestCase
         $this->assertSame(150, (int) $row['amount']);
         $this->assertSame('Polecenie: Friend dołącza do Swap it', $row['description']);
         $this->assertNotNull($this->rewardedAt($bid));
-        $this->assertSame(100, $this->balance($bid));
+        $this->assertSame(90, $this->balance($bid));
         $this->deal('other', 'friend', 'RF Drugie');
         $this->assertSame(250, $this->balance($rid));
         $this->assertSame(1, $this->bonusCount($rid));
         $this->login('ref');
         [, $w] = $this->call('GET', '/api/me/wallet');
         $this->assertSame(1, $w['referral']['rewarded']);
+        $this->assertSame(150, $w['referral']['earned']);
         $this->assertSame('referral_bonus', $w['transactions'][0]['kind']);
+    }
+
+    public function testWalletEarnedSumsReferralBonusRows(): void
+    {
+        [$rid] = $this->referredPair();
+        $this->login('ref');
+        [, $w] = $this->call('GET', '/api/me/wallet');
+        $this->assertSame(0, $w['referral']['earned']);
+        self::$pdo->exec("INSERT INTO sc_transactions (user_id, amount, balance_after, kind, description) VALUES ($rid, 150, 250, 'referral_bonus', 'seed'), ($rid, 120, 370, 'referral_bonus', 'seed')");
+        [, $w] = $this->call('GET', '/api/me/wallet');
+        $this->assertSame(270, $w['referral']['earned']);
+        $this->assertSame(2, $w['referral']['rewarded']);
+    }
+
+    public function testFreeCompletionPaysNothingAndKeepsPending(): void
+    {
+        [$rid, $bid] = $this->referredPair();
+        $this->deal('other', 'friend', 'RF Darmowe', null);
+        $this->assertSame(100, $this->balance($rid));
+        $this->assertSame(0, $this->bonusCount($rid));
+        $this->assertNull($this->rewardedAt($bid));
+        $this->deal('friend', 'other', 'RF Darmowe 2', null); // free as provider: nothing either
+        $this->assertSame(0, $this->bonusCount($rid));
+        $this->assertNull($this->rewardedAt($bid));
+        $this->deal('other', 'friend', 'RF Płatne');
+        $this->assertSame(250, $this->balance($rid));
+        $this->assertSame(1, $this->bonusCount($rid));
+        $this->assertNotNull($this->rewardedAt($bid));
+    }
+
+    public function testPricedCompletionBetweenSameReferrerUsersPaysNothing(): void
+    {
+        [$rid, $bid] = $this->referredPair();
+        $this->login('ref');
+        $code = $this->code();
+        $this->logout();
+        [$b2] = $this->signUp('friendb', ['referral_code' => $code]);
+        $this->logout();
+        $this->deal('friend', 'friendb', 'RF Między poleconymi', 50);
+        $this->deal('friendb', 'friend', 'RF Między poleconymi 2', 50);
+        $this->assertSame(100, $this->balance($rid));
+        $this->assertSame(0, $this->bonusCount($rid));
+        $this->assertNull($this->rewardedAt($bid));
+        $this->assertNull($this->rewardedAt($b2));
+        // a priced deal with a third party pays once, only for that referred user
+        $this->deal('other', 'friend', 'RF Z osobą trzecią', 80);
+        $this->assertSame(250, $this->balance($rid));
+        $this->assertSame(1, $this->bonusCount($rid));
+        $this->assertNotNull($this->rewardedAt($bid));
+        $this->assertNull($this->rewardedAt($b2));
+        $this->deal('other', 'friend', 'RF Z osobą trzecią 2', 10);
+        $this->assertSame(1, $this->bonusCount($rid));
     }
 
     public function testFirstCompletionAsProviderPays150(): void
@@ -229,12 +283,12 @@ final class ReferralTest extends HttpServerTestCase
     {
         [$rid, $bid] = $this->referredPair();
         $this->deal('ref', 'friend', 'RF Z polecającym');
-        $this->assertSame(100, $this->balance($rid));
+        $this->assertSame(110, $this->balance($rid)); // only the 10 SC price, no bonus
         $this->assertSame(0, $this->bonusCount($rid));
         $this->assertNull($this->rewardedAt($bid));
         // a later deal with someone else still pays
         $this->deal('other', 'friend', 'RF Z kimś innym');
-        $this->assertSame(250, $this->balance($rid));
+        $this->assertSame(260, $this->balance($rid));
         $this->assertNotNull($this->rewardedAt($bid));
     }
 

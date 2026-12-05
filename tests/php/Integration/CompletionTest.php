@@ -139,6 +139,42 @@ final class CompletionTest extends HttpServerTestCase
         $this->assertNotNull(self::$pdo->query("SELECT completed_at FROM takeovers WHERE listing_id = $lid")->fetchColumn());
     }
 
+    public function testFreeCompletionDoesNotPayReferral(): void
+    {
+        [$rid] = $this->signUp('referrer@comp.test');
+        [$lid, , $tid] = $this->scenario('offer', null);
+        self::$pdo->exec("UPDATE users SET referred_by = $rid WHERE id = $tid");
+        $r0 = $this->balance($rid);
+        [$s] = $this->complete($lid, $this->login('taker@comp.test'));
+        $this->assertSame(200, $s);
+        $this->assertSame($r0, $this->balance($rid));
+        $this->assertNull(self::$pdo->query("SELECT referral_rewarded_at FROM users WHERE id = $tid")->fetchColumn());
+    }
+
+    public function testPricedCompletionPaysReferralOnce(): void
+    {
+        [$rid] = $this->signUp('referrer@comp.test');
+        [$lid, , $tid] = $this->scenario('offer', 80);
+        self::$pdo->exec("UPDATE users SET referred_by = $rid WHERE id = $tid");
+        $r0 = $this->balance($rid);
+        [$s] = $this->complete($lid, $this->login('taker@comp.test'));
+        $this->assertSame(200, $s);
+        $this->assertSame($r0 + 150, $this->balance($rid));
+        $this->assertNotNull(self::$pdo->query("SELECT referral_rewarded_at FROM users WHERE id = $tid")->fetchColumn());
+    }
+
+    public function testPricedCompletionBetweenSameReferrerUsersDoesNotPay(): void
+    {
+        [$rid] = $this->signUp('referrer@comp.test');
+        [$lid, $aid, $tid] = $this->scenario('offer', 80);
+        self::$pdo->exec("UPDATE users SET referred_by = $rid WHERE id IN ($aid, $tid)");
+        $r0 = $this->balance($rid);
+        [$s] = $this->complete($lid, $this->login('taker@comp.test'));
+        $this->assertSame(200, $s);
+        $this->assertSame($r0, $this->balance($rid));
+        $this->assertSame(0, (int) self::$pdo->query("SELECT COUNT(*) FROM users WHERE id IN ($aid, $tid) AND referral_rewarded_at IS NOT NULL")->fetchColumn());
+    }
+
     public function testNonPayerGets403(): void
     {
         [$lid, $aid] = $this->scenario('offer', 100, 0, 500);
@@ -320,9 +356,9 @@ final class CompletionTest extends HttpServerTestCase
     public function testConcurrentCompletionsOfSameReferredUserPayReferrerOnce(): void
     {
         [, $c1] = $this->signUp('author@comp.test');
-        $l1 = $this->create($c1, 'offer', null, 'CP Zlecenie 1');
+        $l1 = $this->create($c1, 'offer', 50, 'CP Zlecenie 1');
         [, $c2] = $this->signUp('author2@comp.test');
-        $l2 = $this->create($c2, 'offer', null, 'CP Zlecenie 2');
+        $l2 = $this->create($c2, 'offer', 50, 'CP Zlecenie 2');
         [$rid] = $this->signUp('referrer@comp.test');
         [$tid, $tcsrf] = $this->signUp('taker@comp.test');
         $this->topUp($tid, 1000);
