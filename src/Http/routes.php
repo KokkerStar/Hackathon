@@ -7,8 +7,11 @@ use App\Controllers\CategoryController;
 use App\Controllers\CityController;
 use App\Controllers\ListingController;
 use App\Controllers\MeController;
+use App\Controllers\ProfileController;
+use App\Controllers\QuestController;
 use App\Controllers\TakeoverController;
 use App\Controllers\VoteController;
+use App\Controllers\WalletController;
 use App\Http\Router;
 
 $router = new Router();
@@ -23,9 +26,15 @@ $router->add('DELETE', '/api/listings/{id}', [new ListingController(), 'close'])
 
 $router->add('PUT', '/api/listings/{id}/vote', [new VoteController(), 'vote']);
 $router->add('POST', '/api/listings/{id}/take', [new TakeoverController(), 'take']);
+$router->add('POST', '/api/listings/{id}/complete', [new TakeoverController(), 'complete']);
 
 $router->add('GET', '/api/me/listings', [new MeController(), 'listings']);
 $router->add('GET', '/api/me/takeovers', [new MeController(), 'takeovers']);
+$router->add('GET', '/api/me/wallet', [new WalletController(), 'show']);
+$router->add('GET', '/api/me/profile', [new ProfileController(), 'show']);
+$router->add('PATCH', '/api/me/profile', [new ProfileController(), 'update']);
+$router->add('GET', '/api/me/quests', [new QuestController(), 'index']);
+$router->add('POST', '/api/me/quests/{key}/claim', [new QuestController(), 'claim']);
 
 $router->add('POST', '/api/auth/register', [new AuthController(), 'register']);
 $router->add('POST', '/api/auth/login', [new AuthController(), 'login']);

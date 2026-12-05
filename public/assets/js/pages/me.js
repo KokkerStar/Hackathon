@@ -1,6 +1,6 @@
 // "Moje": my listings (active / taken / closed) and listings I took over, with contact details.
 import { apiGet, apiSend } from '../lib/api.js';
-import { h } from '../lib/dom.js';
+import { h, prefersReducedMotion } from '../lib/dom.js';
 import { formatRelative, pluralPl } from '../lib/format.js';
 import { isAuthError, loginUrl, logout } from '../lib/auth.js';
 import { removeWithFlip } from '../lib/flip.js';
@@ -9,6 +9,8 @@ import { typeBadge, categoryTag, priceTag, voteTally, listingUrl } from '../comp
 import { contactCard } from '../components/contactCard.js';
 import { icon } from '../components/icons.js';
 import { toast } from '../components/toast.js';
+import { openCompleteSheet, COMPLETE_LABEL, DONE_LABEL } from '../components/completeSheet.js';
+import { awaitingConfirmation } from '../lib/wallet.js';
 
 const TABS = ['mine', 'takeovers'];
 const STATUSES = ['active', 'taken', 'closed'];
@@ -124,8 +126,8 @@ function activityItem(item, key) {
   return h(
     'article',
     { class: `act card--${item.type} act--${status}`, dataset: { id: item.id } },
-    h('div', { class: 'act__top' }, typeBadge(item.type), categoryTag(item.category), statusPill(item.status)),
-    h('h2', { class: 'act__title' }, h('a', { href: listingUrl(item.id) }, item.title)),
+    h('div', { class: 'act__top' }, typeBadge(item.type), categoryTag(item.category), pillFor(item, key)),
+    h('h2', { class: 'act__title', id: `act-title-${item.id}` }, h('a', { href: listingUrl(item.id) }, item.title)),
     h(
       'ul',
       { class: 'act__meta' },
@@ -140,6 +142,18 @@ function activityItem(item, key) {
     key === 'takeovers'
       ? contactCard({ label: 'Kontakt do autora', person: item.author, message: item.message, messageLabel: 'Twoja wiadomość', takenAt: item.taken_at })
       : null,
+    item.can_complete && !item.completed_at
+      ? h(
+          'div',
+          { class: 'act__actions act__actions--complete' },
+          h(
+            'button',
+            { type: 'button', class: 'btn btn--primary btn--sm', 'aria-describedby': `act-title-${item.id}`, onClick: (e) => completeTakeover(item, key, e.currentTarget) },
+            icon('check', { size: 16 }),
+            h('span', {}, COMPLETE_LABEL),
+          ),
+        )
+      : null,
     mine && key === 'active'
       ? h(
           'div',
@@ -151,6 +165,19 @@ function activityItem(item, key) {
   );
 }
 
+function pillFor(item, key) {
+  if (item.completed_at) return donePill();
+  // Provider side of a taken order: only the payer can confirm, so this one waits.
+  if (awaitingConfirmation(item, key)) return waitingPill();
+  return statusPill(item.status);
+}
+
+function waitingPill() {
+  return h('span', { class: 'status-pill status-pill--taken' }, icon('clock', { size: 14 }), h('span', {}, WAITING_LABEL));
+}
+
+const WAITING_LABEL = 'Czeka na potwierdzenie';
+
 function statusPill(status) {
   const map = {
     active: ['Aktywne', 'status-pill--active'],
@@ -159,6 +186,10 @@ function statusPill(status) {
   };
   const [label, cls] = map[status] ?? [status, ''];
   return h('span', { class: `status-pill ${cls}` }, label);
+}
+
+function donePill() {
+  return h('span', { class: 'status-pill status-pill--done' }, icon('check', { size: 14 }), h('span', {}, DONE_LABEL));
 }
 
 const EMPTY = {
@@ -221,4 +252,34 @@ async function closeListing(item, btn) {
 
 function describeLeft(n) {
   return n === 0 ? 'Nie masz już aktywnych ogłoszeń.' : `Aktywne: ${n} ${pluralPl(n, 'ogłoszenie', 'ogłoszenia', 'ogłoszeń')}.`;
+}
+
+/** Payer confirms the job: the provider gets the amount + bonus, the row shows "Zrealizowane". */
+function completeTakeover(item, key, btn) {
+  // Offer: the author did the job; need: the taker did.
+  const provider = key === 'takeovers' ? item.author?.display_name : item.taken_by?.display_name;
+  openCompleteSheet(item, {
+    provider,
+    opener: btn,
+    onCompleted: () => {
+      const done = { ...item, completed_at: new Date().toISOString(), can_complete: false };
+      data[key] = data[key].map((i) => (i.id === item.id ? done : i));
+      const row = els.list.querySelector(`[data-id="${CSS.escape(String(item.id))}"]`);
+      if (!row) return;
+      const fresh = activityItem(done, key);
+      fresh.classList.add('is-static');
+      row.replaceWith(fresh);
+      // The button is gone – continue at the row's heading, which now sits under the "Zrealizowane" badge.
+      const heading = fresh.querySelector('.act__title');
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+      fresh.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    },
+    // The list is rebuilt, so the opener is gone: continue at the page heading once it has re-rendered.
+    onStale: async () => {
+      await load();
+      const heading = document.querySelector('.me-head__title');
+      heading?.focus({ preventScroll: false });
+    },
+  });
 }

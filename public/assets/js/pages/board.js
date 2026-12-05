@@ -2,7 +2,7 @@
 import { apiGet } from '../lib/api.js';
 import { h, debounce, prefersReducedMotion } from '../lib/dom.js';
 import { DEFAULT_FILTERS, filtersFromSearch, filtersToSearch, activeFilterCount, toApiParams } from '../lib/filters.js';
-import { formatDateRange, pluralPl } from '../lib/format.js';
+import { formatDateRange, formatScRange, pluralPl } from '../lib/format.js';
 import { mountHeader } from '../components/header.js';
 import { listingCard, skeletonCard } from '../components/listingCard.js';
 import { filterPanel, PRICE_TYPE_LABEL } from '../components/filterPanel.js';
@@ -350,8 +350,7 @@ function renderChips() {
   }
   for (const t of f.priceTypes) chip(PRICE_TYPE_LABEL[t], { priceTypes: f.priceTypes.filter((x) => x !== t) });
   if (f.priceMin !== null || f.priceMax !== null) {
-    const label = f.priceMin !== null && f.priceMax !== null ? `${f.priceMin}–${f.priceMax} zł` : f.priceMin !== null ? `od ${f.priceMin} zł` : `do ${f.priceMax} zł`;
-    chip(label, { priceMin: null, priceMax: null }, 'tag');
+    chip(formatScRange(f.priceMin, f.priceMax), { priceMin: null, priceMax: null }, 'tag');
   }
   if (f.availableFrom || f.availableTo) chip(formatDateRange(f.availableFrom || null, f.availableTo || null), { availableFrom: '', availableTo: '' }, 'calendar');
 

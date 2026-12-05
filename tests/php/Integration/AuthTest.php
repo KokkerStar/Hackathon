@@ -26,6 +26,7 @@ final class AuthTest extends HttpServerTestCase
         $this->assertSame('ala@example.com', $body['user']['email']);
         $this->assertNotEmpty($body['csrf_token']);
         $this->assertArrayNotHasKey('password_hash', $body['user']);
+        $this->assertSame(100, $body['user']['sc_balance']);
 
         $hash = self::$pdo->query("SELECT password_hash FROM users WHERE email='ala@example.com'")->fetchColumn();
         $this->assertNotSame('tajnehaslo1', $hash);

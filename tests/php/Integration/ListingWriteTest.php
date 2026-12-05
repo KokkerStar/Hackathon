@@ -29,7 +29,7 @@ final class ListingWriteTest extends HttpServerTestCase
             'title' => 'WT Korepetycje z matematyki',
             'description' => 'Pomagam w nauce matematyki, poziom liceum i podstawówka.',
             'price_type' => 'fixed',
-            'price_amount' => 50,
+            'price_amount' => 520,
             'city_id' => 1,
         ], $over);
     }
@@ -87,11 +87,29 @@ final class ListingWriteTest extends HttpServerTestCase
         $csrf = $this->signUp();
         [$s, $b] = $this->call('POST', '/api/listings', $this->valid([
             'title' => 'abc', 'description' => 'krótki', 'type' => 'x', 'category_id' => 99999, 'city_id' => 99999,
-            'price_type' => 'fixed', 'price_amount' => 100001,
+            'price_type' => 'fixed', 'price_amount' => 1300001,
         ]), ['X-CSRF-Token' => $csrf]);
         $this->assertSame(422, $s);
         foreach (['title', 'description', 'type', 'category_id', 'city_id', 'price_amount'] as $f) {
             $this->assertArrayHasKey($f, $b['error']['fields'], $f);
+        }
+    }
+
+    public function testAmountRoundTripsAsInteger(): void
+    {
+        $csrf = $this->signUp();
+        $id = $this->create($csrf);
+        [, $one] = $this->call('GET', "/api/listings/$id");
+        $this->assertSame(520, $one['price_amount']);
+    }
+
+    public function testNonIntegerAmountIs422(): void
+    {
+        $csrf = $this->signUp();
+        foreach (['12.5', 12.5, 1300001] as $bad) {
+            [$s, $b] = $this->call('POST', '/api/listings', $this->valid(['price_amount' => $bad]), ['X-CSRF-Token' => $csrf]);
+            $this->assertSame(422, $s);
+            $this->assertArrayHasKey('price_amount', $b['error']['fields']);
         }
     }
 

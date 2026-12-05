@@ -6,15 +6,16 @@ import {
   formatRelative,
   formatDateRange,
   pluralPl,
+  formatSc,
 } from '../../public/assets/js/lib/format.js';
 
 test('formats prices', () => {
-  assert.equal(formatPrice({ price_type: 'fixed', price_amount: '120.00' }), '120 zł');
+  assert.equal(formatPrice({ price_type: 'fixed', price_amount: 520 }), '520 SC');
   assert.equal(formatPrice({ price_type: 'free', price_amount: null }), 'Za darmo');
   assert.equal(formatPrice({ price_type: 'exchange', price_amount: null }), 'Wymiana');
   assert.equal(formatPrice({ price_type: 'negotiable', price_amount: null }), 'Do negocjacji');
-  assert.equal(formatPrice({ price_type: 'negotiable', price_amount: 80 }), 'ok. 80 zł · do negocjacji');
-  assert.equal(formatPrice({ price_type: 'fixed', price_amount: 12.5 }), '12,50 zł');
+  assert.equal(formatPrice({ price_type: 'negotiable', price_amount: 520 }), 'ok. 520 SC · do negocjacji');
+  assert.equal(formatPrice({ price_type: 'fixed', price_amount: 1300 }), '1\u00a0300 SC');
 });
 
 test('formats distances', () => {
@@ -59,4 +60,21 @@ test('picks Polish plural forms', () => {
   assert.equal(f(5), 'ogłoszeń');
   assert.equal(f(12), 'ogłoszeń');
   assert.equal(f(22), 'ogłoszenia');
+});
+
+test('formatSc groups with a non-breaking space', () => {
+  assert.equal(formatSc(1300), '1\u00a0300 SC');
+  assert.equal(formatSc(5), '5 SC');
+  assert.equal(formatSc(1300000), '1\u00a0300\u00a0000 SC');
+  assert.equal(formatSc(999), '999 SC');
+});
+
+test('formatScRange: grouped Swapcoin ranges for the price filter chip', async () => {
+  const { formatScRange } = await import('../../public/assets/js/lib/format.js');
+  const nb = ' ';
+  assert.equal(formatScRange(1000, 5000), `1${nb}000–5${nb}000 SC`);
+  assert.equal(formatScRange(1000, null), `od 1${nb}000 SC`);
+  assert.equal(formatScRange(null, 13000), `do 13${nb}000 SC`);
+  assert.equal(formatScRange(0, 520), `0–520 SC`);
+  assert.equal(formatScRange(null, null), '');
 });

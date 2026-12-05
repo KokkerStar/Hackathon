@@ -70,6 +70,26 @@ final class SchemaTest extends TestCase
         self::$pdo->exec("INSERT INTO takeovers (listing_id, user_id) VALUES ($id, 2)");
     }
 
+    public function testSwapcoinSchema(): void
+    {
+        $col = fn (string $t, string $c) => self::$pdo->query(
+            "SELECT * FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '$t' AND COLUMN_NAME = '$c'"
+        )->fetch();
+        $this->assertSame('0', $col('users', 'sc_balance')['COLUMN_DEFAULT']);
+        $this->assertSame('YES', $col('users', 'referral_code')['IS_NULLABLE']);
+        $this->assertSame('UNI', $col('users', 'referral_code')['COLUMN_KEY']);
+        foreach (['referred_by', 'referral_rewarded_at', 'bio'] as $c) {
+            $this->assertNotFalse($col('users', $c), $c);
+        }
+        $this->assertNotFalse($col('takeovers', 'completed_at'));
+        $tables = self::$pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
+        $this->assertContains('sc_transactions', $tables);
+        $this->assertContains('quest_claims', $tables);
+
+        $this->expectException(PDOException::class);
+        self::$pdo->exec("INSERT INTO users (email, password_hash, display_name, sc_balance) VALUES ('neg@example.com', 'x', 'Neg', -1)");
+    }
+
     public function testDemoDataIsSeeded(): void
     {
         $count = fn (string $t) => (int) self::$pdo->query("SELECT COUNT(*) c FROM $t")->fetch()['c'];
@@ -78,6 +98,47 @@ final class SchemaTest extends TestCase
         $this->assertSame(60, $count('listings'));
         $this->assertSame(5, $count('takeovers'));
         $this->assertSame(1, (int) self::$pdo->query("SELECT COUNT(*) c FROM listings WHERE title LIKE '%Źdźbło%'")->fetch()['c']);
+    }
+
+    public function testDemoLedgerIsConsistent(): void
+    {
+        $q = fn (string $sql) => self::$pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+        $this->assertSame([], $q(
+            'SELECT u.id FROM users u WHERE u.sc_balance <> (SELECT COALESCE(SUM(amount), 0) FROM sc_transactions t WHERE t.user_id = u.id)'
+        ), 'sc_balance must equal the sum of the ledger');
+        $this->assertSame([], $q(
+            "SELECT u.id FROM users u WHERE NOT EXISTS (SELECT 1 FROM sc_transactions t WHERE t.user_id = u.id AND t.kind = 'signup_bonus')"
+        ), 'every user has a signup bonus');
+        // balance_after is a correct running balance (and never negative).
+        $this->assertSame([], $q(
+            'SELECT id FROM (SELECT id, balance_after, SUM(amount) OVER (PARTITION BY user_id ORDER BY id) AS running FROM sc_transactions) x
+             WHERE balance_after <> running'
+        ));
+        foreach (['order_payment', 'order_earning', 'quest_reward', 'referral_bonus', 'completion_bonus'] as $kind) {
+            $this->assertGreaterThan(0, (int) $q("SELECT COUNT(*) c FROM sc_transactions WHERE kind = '$kind'")[0]['c'], $kind);
+        }
+        $this->assertSame([], $q(
+            "SELECT id FROM users WHERE referral_code IS NULL OR referral_code NOT REGEXP '^[ABCDEFGHJKLMNPQRSTUVWXYZ2-9]{8}$'"
+        ), 'every demo user has a valid referral code');
+        $this->assertGreaterThan(0, (int) $q('SELECT COUNT(*) c FROM users WHERE referred_by = 1 AND referral_rewarded_at IS NOT NULL')[0]['c']);
+        $this->assertGreaterThan(0, (int) $q('SELECT COUNT(*) c FROM takeovers WHERE completed_at IS NOT NULL')[0]['c']);
+        $this->assertSame(1, (int) $q('SELECT COUNT(*) c FROM quest_claims')[0]['c']);
+        // Every open (not completed) priced takeover has a payer who can afford it: for an offer the taker pays,
+        // for a need the author pays. Otherwise "Potwierdź realizację" would always fail with 402.
+        $this->assertSame([], $q(
+            "SELECT l.id FROM takeovers t JOIN listings l ON l.id = t.listing_id
+             JOIN users p ON p.id = IF(l.type = 'offer', t.user_id, l.user_id)
+             WHERE t.completed_at IS NULL AND l.price_amount IS NOT NULL AND l.price_type IN ('fixed', 'negotiable')
+               AND p.sc_balance < l.price_amount"
+        ), 'open priced takeovers must be affordable for the payer');
+        // The live demo takes need 51 („reinstalacja Windowsa”): its author must be able to pay.
+        $this->assertSame([], $q(
+            "SELECT l.id FROM listings l JOIN users u ON u.id = l.user_id
+             WHERE l.id = 51 AND l.price_amount IS NOT NULL AND u.sc_balance < l.price_amount"
+        ), 'demo need 51 must be affordable for its author');
+        $anna = (int) $q("SELECT sc_balance FROM users WHERE display_name = 'Anna Kowalska'")[0]['sc_balance'];
+        $this->assertGreaterThanOrEqual(150, $anna);
+        $this->assertLessThanOrEqual(400, $anna);
     }
 
     private function insertListing(string $priceType, string $amount, int $up = 0, int $down = 0): void

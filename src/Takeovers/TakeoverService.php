@@ -6,6 +6,7 @@ namespace App\Takeovers;
 
 use App\Http\ApiException;
 use App\Support\Db;
+use App\Wallet\WalletService;
 use PDO;
 use Throwable;
 
@@ -35,6 +36,21 @@ final class TakeoverService
                     throw new ApiException(403, 'own_listing', 'Nie możesz przejąć własnego ogłoszenia.');
                 }
                 throw new ApiException(409, 'already_taken', 'To ogłoszenie nie jest już dostępne.');
+            }
+            $st = $pdo->prepare('SELECT user_id, type, price_type, price_amount FROM listings WHERE id = ?');
+            $st->execute([$listingId]);
+            $l = $st->fetch();
+            if ($l['price_amount'] !== null && in_array($l['price_type'], ['fixed', 'negotiable'], true)) {
+                // The payer must be able to cover the price now: the taker for an offer, the author for a need.
+                // CompletionService re-checks (and debits) at confirmation time.
+                $wallet = new WalletService($pdo);
+                $amount = (int) $l['price_amount'];
+                if ($l['type'] === 'offer' && $wallet->balance($userId) < $amount) {
+                    throw new ApiException(402, 'insufficient_funds', 'Masz za mało Swapcoinów, by skorzystać z tej oferty.');
+                }
+                if ($l['type'] === 'need' && $wallet->balance((int) $l['user_id']) < $amount) {
+                    throw new ApiException(402, 'insufficient_funds', 'Autor tego ogłoszenia nie ma teraz wystarczająco Swapcoinów, żeby zapłacić za pomoc.');
+                }
             }
             $pdo->prepare('INSERT INTO takeovers (listing_id, user_id, message) VALUES (?, ?, ?)')
                 ->execute([$listingId, $userId, $message]);

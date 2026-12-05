@@ -41,6 +41,12 @@ final class ListingFiltersTest extends TestCase
         $this->assertArrayHasKey('price_min', $this->fields(['price_min' => 'abc']));
     }
 
+    public function testFractionalOrHugePriceRejected(): void
+    {
+        $this->assertArrayHasKey('price_min', $this->fields(['price_min' => '12.5']));
+        $this->assertArrayHasKey('price_max', $this->fields(['price_max' => '1300001']));
+    }
+
     public function testPriceMinGreaterThanMaxRejected(): void
     {
         $this->fields(['price_min' => '50', 'price_max' => '10']);

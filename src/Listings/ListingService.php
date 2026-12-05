@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Listings;
 
 use App\Http\ApiException;
+use App\Rewards\RewardService;
 use App\Support\Db;
 use App\Support\Validator;
+use App\Wallet\WalletService;
 use PDO;
 
 /** Creates, edits and closes listings; all rules live here so controllers stay thin. */
@@ -14,8 +16,25 @@ final class ListingService
 {
     private const FIELDS = ['type', 'category_id', 'title', 'description', 'price_type', 'price_amount', 'city_id', 'available_from', 'available_to'];
 
-    public function __construct(private readonly ?PDO $pdo = null)
+    public function __construct(private readonly ?PDO $pdo = null, private readonly ?RewardService $rewards = null)
     {
+    }
+
+    /**
+     * Locks every users row this create may credit, in ascending id order, before anything else in the
+     * transaction (the listing INSERT already takes a shared FK lock on the author's row).
+     * A referred user always registered after the referrer, so referred -> referrer would be a DESCENDING
+     * lock order and could deadlock with CompletionService, which locks payer and provider ascending.
+     * The referrer row is only needed while the referral bonus is still unpaid.
+     */
+    private function lockWallets(PDO $pdo, int $userId): void
+    {
+        $st = $pdo->prepare('SELECT referred_by FROM users WHERE id = ? AND referral_rewarded_at IS NULL');
+        $st->execute([$userId]);
+        $referrer = $st->fetchColumn();
+        $ids = $referrer === false || $referrer === null ? [$userId] : [$userId, (int) $referrer];
+        $in = implode(', ', array_fill(0, count($ids), '?'));
+        $pdo->prepare("SELECT id FROM users WHERE id IN ($in) ORDER BY id FOR UPDATE")->execute($ids);
     }
 
     /** @return int id of the new listing */
@@ -25,13 +44,25 @@ final class ListingService
         $data = $this->validate($input);
         $coords = $this->coords($data['city_id']);
 
-        $st = $pdo->prepare(
-            'INSERT INTO listings (user_id, type, category_id, title, description, price_type, price_amount, city_id, lat, lng, available_from, available_to) '
-            . 'VALUES (:user_id, :type, :category_id, :title, :description, :price_type, :price_amount, :city_id, :lat, :lng, :available_from, :available_to)'
-        );
-        $st->execute(['user_id' => $userId, ...$data, 'lat' => $coords['lat'], 'lng' => $coords['lng']]);
+        $pdo->beginTransaction();
+        try {
+            $this->lockWallets($pdo, $userId);
+            $st = $pdo->prepare(
+                'INSERT INTO listings (user_id, type, category_id, title, description, price_type, price_amount, city_id, lat, lng, available_from, available_to) '
+                . 'VALUES (:user_id, :type, :category_id, :title, :description, :price_type, :price_amount, :city_id, :lat, :lng, :available_from, :available_to)'
+            );
+            $st->execute(['user_id' => $userId, ...$data, 'lat' => $coords['lat'], 'lng' => $coords['lng']]);
+            $id = (int) $pdo->lastInsertId();
+            ($this->rewards ?? new RewardService($pdo, new WalletService($pdo)))->onListingCreated($userId, $id, $data['title']);
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
 
-        return (int) $pdo->lastInsertId();
+        return $id;
     }
 
     public function update(int $userId, int $id, array $input): void
@@ -122,10 +153,10 @@ final class ListingService
             if ($amount === null) {
                 $v->add('price_amount', 'Podaj kwotę');
             } else {
-                $amount = $v->decimal('price_amount', $amount, 0, 100000);
+                $amount = $v->int('price_amount', $amount, 0, 1300000);
             }
         } elseif ($priceType === 'negotiable' && $amount !== null) {
-            $amount = $v->decimal('price_amount', $amount, 0, 100000);
+            $amount = $v->int('price_amount', $amount, 0, 1300000);
         } else {
             $amount = null; // free / exchange never carry an amount
         }
@@ -146,7 +177,7 @@ final class ListingService
             'title' => $title,
             'description' => $description,
             'price_type' => $priceType,
-            'price_amount' => $amount === null ? null : number_format($amount, 2, '.', ''),
+            'price_amount' => $amount,
             'city_id' => $cityId,
             'available_from' => $from,
             'available_to' => $to,

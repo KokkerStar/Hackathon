@@ -208,6 +208,17 @@ final class ListingSearchTest extends TestCase
         }
     }
 
+    public function testPriceRangeInSwapcoins(): void
+    {
+        $b = $this->ok('/api/listings?price_min=500&price_max=600&per_page=50');
+        $this->assertContains(520, array_column($b['items'], 'price_amount'));
+        foreach ($b['items'] as $i) {
+            $this->assertGreaterThanOrEqual(500, $i['price_amount']);
+            $this->assertLessThanOrEqual(600, $i['price_amount']);
+            $this->assertIsInt($i['price_amount']);
+        }
+    }
+
     public function testPriceTypeFilterAndSort(): void
     {
         $b = $this->ok('/api/listings?price_type=fixed&sort=price_asc&per_page=50');

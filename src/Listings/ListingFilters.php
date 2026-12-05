@@ -25,8 +25,8 @@ final class ListingFilters
         public readonly ?float $lng,
         public readonly ?int $radiusKm,
         public readonly array $priceTypes,
-        public readonly ?float $priceMin,
-        public readonly ?float $priceMax,
+        public readonly ?int $priceMin,
+        public readonly ?int $priceMax,
         public readonly ?string $availableFrom,
         public readonly ?string $availableTo,
         public readonly string $sort,
@@ -72,8 +72,8 @@ final class ListingFilters
         }
         $radius = $has('radius_km') ? $v->int('radius_km', $query['radius_km'], 1, 200) : null;
 
-        $priceMin = $has('price_min') ? $v->decimal('price_min', $query['price_min'], 0, 100000) : null;
-        $priceMax = $has('price_max') ? $v->decimal('price_max', $query['price_max'], 0, 100000) : null;
+        $priceMin = $has('price_min') ? $v->int('price_min', $query['price_min'], 0, 1300000) : null;
+        $priceMax = $has('price_max') ? $v->int('price_max', $query['price_max'], 0, 1300000) : null;
         if ($priceMin !== null && $priceMax !== null && $priceMin > $priceMax) {
             $extra['price_min'] = 'Cena minimalna nie może być większa niż maksymalna';
         }

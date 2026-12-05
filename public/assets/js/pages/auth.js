@@ -3,6 +3,8 @@ import { apiGet, apiSend } from '../lib/api.js';
 import { safeNext, storeSession, fetchMe } from '../lib/auth.js';
 import { h } from '../lib/dom.js';
 import { mountHeader } from '../components/header.js';
+import { flashToast } from '../components/toast.js';
+import { referralFromSearch } from '../lib/wallet.js';
 
 const mode = document.body.dataset.auth; // "login" | "register"
 const form = document.getElementById('auth-form');
@@ -13,7 +15,10 @@ const next = safeNext(params.get('next'));
 
 mountHeader();
 wireAltLink();
-if (mode === 'register') loadCities();
+if (mode === 'register') {
+  loadCities();
+  prefillReferral();
+}
 redirectIfLoggedIn();
 
 form.addEventListener('submit', onSubmit);
@@ -25,6 +30,12 @@ async function redirectIfLoggedIn() {
 function wireAltLink() {
   const link = document.getElementById('alt-link');
   if (params.has('next')) link.href = `${link.getAttribute('href')}?next=${encodeURIComponent(next)}`;
+}
+
+/** register.html?ref=CODE – the referral link from "Poleć znajomym" fills the code in. */
+function prefillReferral() {
+  const code = referralFromSearch(location.search);
+  if (code && form.elements.referral_code) form.elements.referral_code.value = code;
 }
 
 async function loadCities() {
@@ -67,6 +78,9 @@ function payload() {
   if (mode === 'register') {
     if (data.city_id === '') delete data.city_id;
     else data.city_id = Number(data.city_id);
+    const code = String(data.referral_code ?? '').trim().toUpperCase();
+    if (code === '') delete data.referral_code;
+    else data.referral_code = code;
   }
   return data;
 }
@@ -78,6 +92,9 @@ async function onSubmit(e) {
   try {
     const res = await apiSend('POST', mode === 'login' ? 'api/auth/login' : 'api/auth/register', payload());
     storeSession(res);
+    if (mode === 'register') {
+      flashToast('Na start dostajesz 100 SC', { type: 'success', timeout: 6000 });
+    }
     location.assign(next);
   } catch (err) {
     const shown = showFieldErrors(err.fields);

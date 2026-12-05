@@ -109,7 +109,7 @@ final class ListingRepository
             'category' => ['id' => (int) $r['category_id'], 'name' => $r['category_name'], 'icon' => $r['category_icon']],
             'city' => ['id' => (int) $r['city_id'], 'name' => $r['city_name']],
             'price_type' => $r['price_type'],
-            'price_amount' => $r['price_amount'] === null ? null : (float) $r['price_amount'],
+            'price_amount' => $r['price_amount'] === null ? null : (int) $r['price_amount'],
             'available_from' => $r['available_from'],
             'available_to' => $r['available_to'],
             'upvotes' => (int) $r['upvotes'],

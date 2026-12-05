@@ -1,7 +1,7 @@
 // Filter form (categories, location, price, availability). Same element is a bottom sheet on mobile
 // and a sticky sidebar on ≥1024 px – layout is CSS; open/close is driven by the board page.
 import { h, debounce } from '../lib/dom.js';
-import { RADII, hasOrigin } from '../lib/filters.js';
+import { RADII, hasOrigin, parseScInt } from '../lib/filters.js';
 import { pluralPl } from '../lib/format.js';
 import { icon } from './icons.js';
 import { toast } from './toast.js';
@@ -116,19 +116,15 @@ export function filterPanel({ categories, cities, onChange, onReset, onClose }) 
     priceInputs.set(value, chip.input);
     priceList.append(chip.el);
   }
-  const numberPatch = (input) => {
-    const v = input.value.trim().replace(',', '.');
-    const n = v === '' ? null : Number(v);
-    return n === null || (Number.isFinite(n) && n >= 0 && n <= 100000) ? n : undefined;
-  };
+  const numberPatch = (input) => parseScInt(input.value);
   const priceChanged = debounce(() => {
     const min = numberPatch(priceMin);
     const max = numberPatch(priceMax);
     if (min === undefined || max === undefined) return;
     onChange({ priceMin: min, priceMax: max });
   }, 400);
-  const priceMin = h('input', { id: 'f-price-min', class: 'input', type: 'number', inputmode: 'decimal', min: 0, max: 100000, step: 1, placeholder: '0', onInput: priceChanged });
-  const priceMax = h('input', { id: 'f-price-max', class: 'input', type: 'number', inputmode: 'decimal', min: 0, max: 100000, step: 1, placeholder: 'bez limitu', onInput: priceChanged });
+  const priceMin = h('input', { id: 'f-price-min', class: 'input', type: 'number', inputmode: 'numeric', min: 0, max: 1300000, step: 1, placeholder: '0', onInput: priceChanged });
+  const priceMax = h('input', { id: 'f-price-max', class: 'input', type: 'number', inputmode: 'numeric', min: 0, max: 1300000, step: 1, placeholder: 'bez limitu', onInput: priceChanged });
   const priceError = h('p', { class: 'field-error', hidden: true, role: 'alert' }, 'Cena „od” jest większa niż „do”.');
 
   // Availability
@@ -166,8 +162,8 @@ export function filterPanel({ categories, cities, onChange, onReset, onClose }) 
         h(
           'div',
           { class: 'field-row' },
-          h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Od (zł)'), priceMin),
-          h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Do (zł)'), priceMax),
+          h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Od (SC)'), priceMin),
+          h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Do (SC)'), priceMax),
         ),
         priceError,
       ),

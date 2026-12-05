@@ -284,3 +284,35 @@ body.sheet-open { overflow: hidden; }
   .auth-aside { order: -1; padding: 0; }
   .auth-aside__title { font-size: var(--fs-2xl); }
 }
+
+/* ---------- Header: Swapcoin balance + profile link ---------- */
+.auth-user__name { text-decoration: none; min-height: var(--tap); padding-inline: var(--s-1); border-radius: var(--r-pill); }
+.auth-user__name:hover { color: var(--ink); }
+.auth-user__name:hover .avatar, .auth-user__name[aria-current="page"] .avatar { background: var(--brand); color: var(--brand-ink); }
+/* small phones: brand + Dodaj + saldo + Moje – the balance chip is the way to the profile */
+@media (max-width: 479px) {
+  .site-header__actions { gap: 6px; }
+  .site-header__add { padding-inline: var(--s-3); }
+  .balance-chip { padding-inline: 10px 12px; }
+  .balance-chip__unit { display: none; }
+}
+/* narrow phones: the brand mark alone (the link keeps its aria-label) so the header fits with normal padding */
+@media (max-width: 419px) {
+  .brand__name { display: none; }
+  .site-header__inner { gap: var(--s-2); }
+}
+@media (max-width: 339px) {
+  .site-header__actions, .auth-user { gap: 4px; }
+  .site-header__add { padding-inline: 10px; }
+  .site-header__add .icon { display: none; }
+  .balance-chip { gap: 4px; padding-inline: 8px 10px; }
+  .auth-user__mine { padding-inline: 10px; }
+}
+
+/* ---------- "Profil" page ---------- */
+.page-profile main { padding-block: var(--s-5) var(--s-7); }
+.page-profile main:focus { outline: none; }
+@media (min-width: 1024px) { .page-profile main { padding-top: var(--s-6); } }
+.profile-sections { display: grid; gap: var(--s-5); }
+.profile-sections > section { scroll-margin-top: calc(var(--header-h) + var(--s-4)); }
+.me-head__actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
