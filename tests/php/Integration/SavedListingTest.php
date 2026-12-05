@@ -1,0 +1,210 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Integration;
+
+final class SavedListingTest extends HttpServerTestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->cleanup();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->cleanup();
+        parent::tearDown();
+    }
+
+    private function cleanup(): void
+    {
+        self::$pdo->exec("DELETE FROM listings WHERE title LIKE 'SV %'");
+        self::$pdo->exec("DELETE FROM users WHERE email LIKE '%@saved.test'");
+    }
+
+    private function signUp(string $email): string
+    {
+        file_put_contents($this->jar, '');
+        [, $body] = $this->call('POST', '/api/auth/register', ['email' => $email, 'password' => 'tajnehaslo1', 'display_name' => 'Zapisujący']);
+
+        return $body['csrf_token'];
+    }
+
+    private function createListing(string $csrf, string $title = 'SV Ogłoszenie do zapisu'): int
+    {
+        [$s, $b] = $this->call('POST', '/api/listings', [
+            'type' => 'offer', 'category_id' => 1, 'title' => $title,
+            'description' => 'Opis ogłoszenia na potrzeby testów zapisanych.', 'price_type' => 'free', 'city_id' => 1,
+        ], ['X-CSRF-Token' => $csrf]);
+        $this->assertSame(201, $s, json_encode($b));
+
+        return $b['id'];
+    }
+
+    private function save(int $id, string $csrf): array
+    {
+        return $this->call('PUT', "/api/listings/$id/save", null, ['X-CSRF-Token' => $csrf]);
+    }
+
+    private function unsave(int $id, string $csrf): array
+    {
+        return $this->call('DELETE', "/api/listings/$id/save", null, ['X-CSRF-Token' => $csrf]);
+    }
+
+    /** @return array{int,string} listing id, saver csrf (saver is signed in) */
+    private function listingAndSaver(string $title = 'SV Ogłoszenie do zapisu'): array
+    {
+        $id = $this->createListing($this->signUp('owner@saved.test'), $title);
+
+        return [$id, $this->signUp('saver@saved.test')];
+    }
+
+    private function rows(int $id): int
+    {
+        return (int) self::$pdo->query("SELECT COUNT(*) FROM saved_listings WHERE listing_id = $id")->fetchColumn();
+    }
+
+    public function testSaveReturnsExactBodyAndListsItem(): void
+    {
+        [$id, $csrf] = $this->listingAndSaver();
+        [$s, $b] = $this->save($id, $csrf);
+        $this->assertSame(200, $s);
+        $this->assertSame(['listing_id' => $id, 'saved' => true], $b);
+
+        [$s, $b] = $this->call('GET', '/api/me/saved');
+        $this->assertSame(200, $s);
+        $this->assertCount(1, $b['items']);
+        $item = $b['items'][0];
+        $this->assertSame($id, $item['id']);
+        $this->assertTrue($item['is_saved']);
+        $this->assertIsString($item['saved_at']);
+        $this->assertArrayHasKey('my_vote', $item);
+        $this->assertArrayHasKey('title', $item);
+    }
+
+    public function testSaveTwiceIsIdempotent(): void
+    {
+        [$id, $csrf] = $this->listingAndSaver();
+        $this->save($id, $csrf);
+        [$s, $b] = $this->save($id, $csrf);
+        $this->assertSame(200, $s);
+        $this->assertSame(['listing_id' => $id, 'saved' => true], $b);
+        $this->assertSame(1, $this->rows($id));
+    }
+
+    public function testUnsaveRemovesAndIsIdempotent(): void
+    {
+        [$id, $csrf] = $this->listingAndSaver();
+        $this->save($id, $csrf);
+        [$s, $b] = $this->unsave($id, $csrf);
+        $this->assertSame(200, $s);
+        $this->assertSame(['listing_id' => $id, 'saved' => false], $b);
+        [, $b] = $this->call('GET', '/api/me/saved');
+        $this->assertSame([], $b['items']);
+
+        [$s, $b] = $this->unsave($id, $csrf);
+        $this->assertSame(200, $s);
+        [$s, $b] = $this->unsave(99999999, $csrf);
+        $this->assertSame(200, $s);
+        $this->assertSame(['listing_id' => 99999999, 'saved' => false], $b);
+    }
+
+    public function testGuestGets401(): void
+    {
+        [$id] = $this->listingAndSaver();
+        file_put_contents($this->jar, '');
+        [$s] = $this->call('GET', '/api/me/saved');
+        $this->assertSame(401, $s);
+        // Mutations by a guest: CSRF is verified centrally; with a valid token from a fresh session the handler answers 401.
+        $csrf = $this->signUp('guest@saved.test');
+        $this->call('POST', '/api/auth/logout', null, ['X-CSRF-Token' => $csrf]);
+        foreach (['PUT', 'DELETE'] as $m) {
+            [$s, $b] = $this->call($m, "/api/listings/$id/save", null, ['X-CSRF-Token' => $csrf]);
+            $this->assertContains($s, [401, 403], $m);
+            $this->assertContains($b['error']['code'], ['unauthorized', 'csrf_failed', 'unauthenticated'], $m . json_encode($b));
+        }
+    }
+
+    public function testMissingCsrfIs403(): void
+    {
+        [$id] = $this->listingAndSaver();
+        [$s, $b] = $this->save($id, '');
+        $this->assertSame(403, $s);
+        $this->assertSame('csrf_failed', $b['error']['code']);
+    }
+
+    public function testNonexistentIs404(): void
+    {
+        [, $csrf] = $this->listingAndSaver();
+        [$s, $b] = $this->save(99999999, $csrf);
+        $this->assertSame(404, $s);
+        $this->assertSame('not_found', $b['error']['code']);
+    }
+
+    public function testOwnListingIs403(): void
+    {
+        $csrf = $this->signUp('owner@saved.test');
+        $id = $this->createListing($csrf);
+        [$s, $b] = $this->save($id, $csrf);
+        $this->assertSame(403, $s);
+        $this->assertSame('own_listing', $b['error']['code']);
+    }
+
+    public function testClosedAndExpiredAre409(): void
+    {
+        [$id, $csrf] = $this->listingAndSaver();
+        self::$pdo->exec("UPDATE listings SET status = 'closed' WHERE id = $id");
+        [$s, $b] = $this->save($id, $csrf);
+        $this->assertSame(409, $s);
+        $this->assertSame('not_active', $b['error']['code']);
+
+        self::$pdo->exec("UPDATE listings SET status = 'active', available_to = CURDATE() - INTERVAL 1 DAY WHERE id = $id");
+        [$s, $b] = $this->save($id, $csrf);
+        $this->assertSame(409, $s);
+        $this->assertSame('not_active', $b['error']['code']);
+        $this->assertSame(0, $this->rows($id));
+    }
+
+    public function testExpiredSaveIsPrunedOnListing(): void
+    {
+        [$id, $csrf] = $this->listingAndSaver();
+        $this->save($id, $csrf);
+        self::$pdo->exec("UPDATE listings SET available_to = CURDATE() - INTERVAL 1 DAY WHERE id = $id");
+        [, $b] = $this->call('GET', '/api/me/saved');
+        $this->assertSame([], $b['items']);
+        $this->assertSame(0, $this->rows($id));
+    }
+
+    public function testAvailableToTodayStillListed(): void
+    {
+        [$id, $csrf] = $this->listingAndSaver();
+        $this->save($id, $csrf);
+        self::$pdo->exec("UPDATE listings SET available_to = CURDATE() WHERE id = $id");
+        [, $b] = $this->call('GET', '/api/me/saved');
+        $this->assertCount(1, $b['items']);
+        $this->assertSame(1, $this->rows($id));
+    }
+
+    public function testHardDeleteCascades(): void
+    {
+        [$id, $csrf] = $this->listingAndSaver();
+        $this->save($id, $csrf);
+        self::$pdo->exec("DELETE FROM listings WHERE id = $id");
+        $this->assertSame(0, $this->rows($id));
+    }
+
+    public function testNewestSavedFirst(): void
+    {
+        $ownerCsrf = $this->signUp('owner@saved.test');
+        $a = $this->createListing($ownerCsrf, 'SV Pierwsze');
+        $b = $this->createListing($ownerCsrf, 'SV Drugie');
+        $csrf = $this->signUp('saver@saved.test');
+        $this->save($a, $csrf);
+        $this->save($b, $csrf);
+        self::$pdo->exec("UPDATE saved_listings SET created_at = created_at - INTERVAL 1 HOUR WHERE listing_id = $a");
+        [, $body] = $this->call('GET', '/api/me/saved');
+        $this->assertSame([$b, $a], array_column($body['items'], 'id'));
+    }
+}

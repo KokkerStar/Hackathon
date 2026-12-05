@@ -99,7 +99,7 @@ final class ListingRepository
         return $out;
     }
 
-    private function shape(array $r, ?int $viewerId, bool $withDistance): array
+    public function shape(array $r, ?int $viewerId, bool $withDistance): array
     {
         $out = [
             'id' => (int) $r['id'],
