@@ -1,5 +1,8 @@
 // Payment simulation with the Swap it commission on a 390×844 phone: guest redirect keeps the amount, entry from a priced
-// listing, every commission tier, invalid input, insufficient funds, simulation that charges nothing, details and wallet link.
+// listing, every commission tier (typed in SC and in PLN), PLN | SC unit switch, invalid input, insufficient funds,
+// free / exchange listings without payment, simulation that charges nothing, details and wallet link.
+// Amounts are shown in PLN (1 PLN = 13 SC) with SC as the secondary value; expected PLN values below were computed
+// with public/assets/js/lib/money.js (formatScAsPln / parsePlnToSc) and are written out as literals on purpose.
 // Run: npx playwright test tests/e2e/payment.spec.mjs --trace off (own DB swapit_e2e, see playwright.config.mjs)
 import { test, expect } from '@playwright/test';
 
@@ -10,12 +13,18 @@ const author = user('pa1', 'Autor');
 const buyer = user('pa2', 'Kupujący');
 const TITLE = `Wycena remontu ${run}`;
 let listingId;
+let freeId;
+let exchangeId;
 
 test.describe.configure({ mode: 'serial' });
 
 // Formatted SC uses non-breaking spaces: compare with \s (which matches U+00A0 and U+202F).
-const sc = (n) => new RegExp(`^${String(n).replace(/(\d)(?=(\d{3})+$)/g, '$1\\s')}\\s*SC$`);
-const amountInput = (page) => page.getByLabel('Kwota transakcji (SC)');
+// Negative values use the U+2212 minus.
+const sc = (n) => new RegExp(`^${String(n).replace(/^-/, '\u2212').replace(/(\d)(?=(\d{3})+$)/g, '$1\\s')}\\s*SC$`);
+// "1 234,56 PLN" (pass the text with plain spaces); a leading "-" stands for the U+2212 minus.
+const pln = (text) => new RegExp(`^${text.replace(/^-/, '\u2212').replace(/ /g, '\\s')}\\s*PLN$`);
+const amountInput = (page) => page.getByRole('textbox', { name: /^Kwota transakcji/ });
+const unitRadio = (page, unit) => page.getByRole('radio', { name: unit, exact: true });
 const activeRows = (page) => page.locator('#commission-table tbody tr[aria-current="true"]');
 
 async function register(page, u) {
@@ -42,6 +51,23 @@ async function logout(page) {
   await expect(page).toHaveURL(/index\.html$/);
 }
 
+async function createListing(page, body) {
+  return page.evaluate(async (data) => {
+    const res = await fetch('api/listings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': sessionStorage.getItem('csrf') },
+      body: JSON.stringify({ type: 'offer', category_id: 1, description: 'Test e2e: ogłoszenie do ekranu płatności.', city_id: 1, ...data }),
+    });
+    return res.status === 201 ? (await res.json()).id : `status ${res.status}`;
+  }, body);
+}
+
+/** Main PLN value and secondary SC value of a summary row (ids: pay-x and pay-x-sc). */
+async function expectMoney(page, id, plnText, scValue) {
+  await expect(page.locator(`#${id}`)).toHaveText(pln(plnText));
+  await expect(page.locator(`#${id}-sc`)).toHaveText(sc(scValue));
+}
+
 async function openPayment(page, query) {
   await page.goto(`payment.html${query}`);
   await expect(page.locator('#pay-balance')).not.toHaveAttribute('aria-busy', 'true');
@@ -49,19 +75,13 @@ async function openPayment(page, query) {
 
 test('guest is sent to login and returns to the payment page with the amount kept', async ({ page }) => {
   await register(page, author);
-  const id = await page.evaluate(async (title) => {
-    const res = await fetch('api/listings', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': sessionStorage.getItem('csrf') },
-      body: JSON.stringify({
-        type: 'offer', category_id: 1, title, description: 'Test e2e: oferta z ceną do podsumowania płatności.',
-        price_type: 'fixed', price_amount: 2500, city_id: 1,
-      }),
-    });
-    return res.status === 201 ? (await res.json()).id : `status ${res.status}`;
-  }, TITLE);
+  const id = await createListing(page, { title: TITLE, price_type: 'fixed', price_amount: 2500 });
   expect(id).toEqual(expect.any(Number));
   listingId = id;
+  freeId = await createListing(page, { title: `Oddam za darmo ${run}`, price_type: 'free' });
+  expect(freeId).toEqual(expect.any(Number));
+  exchangeId = await createListing(page, { title: `Wymienię się ${run}`, price_type: 'exchange' });
+  expect(exchangeId).toEqual(expect.any(Number));
   await logout(page);
 
   await page.goto('payment.html?amount=100');
@@ -70,13 +90,17 @@ test('guest is sent to login and returns to the payment page with the amount kep
   await page.getByLabel('Hasło').fill(PASSWORD);
   await page.getByRole('button', { name: 'Zaloguj się' }).click();
   await expect(page).toHaveURL(/\/payment\.html\?amount=100$/);
-  await expect(amountInput(page)).toHaveValue('100');
-  await expect(page.locator('#pay-fee')).toHaveText(sc(2));
+  // ?amount stays in SC in the URL; the field shows it in PLN (default unit).
+  await expect(unitRadio(page, 'PLN')).toBeChecked();
+  await expect(amountInput(page)).toHaveValue('7,69');
+  await expect(page.locator('#pay-convert')).toHaveText(/^=\s100\sSC$/);
+  await expectMoney(page, 'pay-fee', '0,15', 2);
+  await expectMoney(page, 'pay-total', '7,85', 102);
   await page.goto('index.html');
   await logout(page);
 });
 
-test('priced listing → payment summary: prefilled 2 500 SC, fee 38 SC, insufficient funds', async ({ page }) => {
+test('priced listing → payment summary: prefilled 192,31 PLN (2 500 SC), fee 2,92 PLN (38 SC), insufficient funds', async ({ page }) => {
   await register(page, buyer);
   await page.goto('index.html');
   await page.getByRole('searchbox').fill(TITLE);
@@ -86,21 +110,27 @@ test('priced listing → payment summary: prefilled 2 500 SC, fee 38 SC, insuffi
 
   await page.getByRole('link', { name: 'Podsumowanie płatności i prowizji' }).click();
   await expect(page).toHaveURL(new RegExp(`payment\\.html\\?listing=${id}$`));
-  await expect(amountInput(page)).toHaveValue('2500');
-  await expect(page.locator('#pay-amount')).toHaveText(sc('2500'));
-  await expect(page.locator('#pay-fee')).toHaveText(sc(38));
+  await expect(amountInput(page)).toHaveValue('192,31');
+  await expect(page.locator('#pay-convert')).toHaveText(/^=\s2\s500\sSC$/);
+  await expectMoney(page, 'pay-amount', '192,31', 2500);
+  await expectMoney(page, 'pay-fee', '2,92', 38);
   await expect(page.locator('#pay-rate')).toContainText('1,5%');
-  await expect(page.locator('#pay-total')).toHaveText(sc('2538'));
-  await expect(page.locator('#pay-balance')).toHaveText(sc(100));
+  await expectMoney(page, 'pay-total', '195,23', 2538);
+  await expect(page.locator('#pay-balance')).toContainText(/7,69\sPLN/);
+  await expect(page.locator('#pay-balance-sc')).toHaveText(sc(100));
+  await expectMoney(page, 'pay-balance-after', '-187,54', -2438);
+  await expect(page.locator('#pay-rate-note')).toContainText('1 PLN = 13 SC');
 
   const active = activeRows(page);
   await expect(active).toHaveCount(1);
+  await expect(active).toContainText(/153,92–230,77\sPLN/);
   await expect(active).toContainText(/2\s001–3\s000\sSC/);
   await expect(active).toContainText('Twoja kwota');
+  await expect(page.locator('#pay-calc')).toContainText(/2\s500\sSC × 1,5% = 37,5 →\s38\sSC ≈\s2,92\sPLN/);
 
   const funds = page.locator('#pay-funds');
   await expect(funds).toBeVisible();
-  await expect(funds).toContainText(/2\s438\sSC/);
+  await expect(funds).toContainText(/Brakuje Ci 187,54\sPLN \(2\s438\sSC\)/);
   await expect(page.locator('#pay-submit')).toBeDisabled();
   await expect(funds.getByRole('link', { name: 'Jak zdobyć Swapcoiny' })).toHaveAttribute('href', 'profile.html#wallet');
 });
@@ -108,59 +138,137 @@ test('priced listing → payment summary: prefilled 2 500 SC, fee 38 SC, insuffi
 test('own priced offer: the author is not the payer, so no shortfall is shown', async ({ page }) => {
   await login(page, author, 'index.html');
   await openPayment(page, `?listing=${listingId}`);
-  await expect(amountInput(page)).toHaveValue('2500');
+  await expect(amountInput(page)).toHaveValue('192,31');
   await expect(page.locator('#pay-context')).toContainText('To Twoja oferta');
-  await expect(page.locator('#pay-total')).toHaveText(sc('2538'));
-  await expect(page.locator('#pay-balance')).toHaveText(sc(100));
+  await expectMoney(page, 'pay-total', '195,23', 2538);
+  await expect(page.locator('#pay-balance-sc')).toHaveText(sc(100));
   await expect(page.locator('#pay-balance-after')).toHaveText('—');
+  await expect(page.locator('#pay-balance-after-sc')).toBeHidden();
   await expect(page.locator('#pay-funds')).toBeHidden();
   await expect(page.locator('#pay-submit')).toBeEnabled();
 });
 
-test('every commission tier gives the right fee, total and active row', async ({ page }) => {
+test('every commission tier gives the right fee, total and active row (amount typed in SC)', async ({ page }) => {
   await login(page, buyer, 'index.html');
   await openPayment(page, '');
+  await unitRadio(page, 'SC').check();
+  // [SC amount, SC fee, row, fee PLN, total PLN]
   const cases = [
-    [2000, 40, 0], [2001, 30, 1], [3000, 45, 1], [3001, 30, 2],
-    [4000, 40, 2], [4001, 20, 3], [5000, 25, 3], [6000, 30, 3],
+    [2000, 40, 0, '3,08', '156,92'], [2001, 30, 1, '2,31', '156,23'], [3000, 45, 1, '3,46', '234,23'], [3001, 30, 2, '2,31', '233,15'],
+    [4000, 40, 2, '3,08', '310,77'], [4001, 20, 3, '1,54', '309,31'], [5000, 25, 3, '1,92', '386,54'], [6000, 30, 3, '2,31', '463,85'],
   ];
-  for (const [amount, fee, row] of cases) {
+  for (const [amount, fee, row, feePln, totalPln] of cases) {
     await amountInput(page).fill(String(amount));
-    await expect(page.locator('#pay-fee')).toHaveText(sc(fee));
-    await expect(page.locator('#pay-total')).toHaveText(sc(amount + fee));
+    await expectMoney(page, 'pay-fee', feePln, fee);
+    await expectMoney(page, 'pay-total', totalPln, amount + fee);
     await expect(activeRows(page)).toHaveCount(1);
     await expect(page.locator('#commission-table tbody tr').nth(row)).toHaveAttribute('aria-current', 'true');
     if (amount === 6000) {
-      await expect(activeRows(page)).toContainText(/powyżej 5\s000\sSC/);
+      await expect(activeRows(page)).toContainText(/powyżej 384,62\sPLN/);
       await expect(page.locator('#pay-tier-live')).toContainText('0,5%');
+      await expect(page.locator('#pay-tier-live')).toContainText(/307,77–384,62\sPLN/);
     }
   }
+});
+
+test('every tier boundary typed in PLN converts to whole SC with the right fee and one active row', async ({ page }) => {
+  await login(page, buyer, 'index.html');
+  await openPayment(page, '');
+  await expect(unitRadio(page, 'PLN')).toBeChecked();
+  // [PLN typed, SC amount, row, SC fee, fee PLN, total PLN]
+  const cases = [
+    ['153,85', 2000, 0, 40, '3,08', '156,92'],
+    ['153,92', 2001, 1, 30, '2,31', '156,23'],
+    ['230,77', 3000, 1, 45, '3,46', '234,23'],
+    ['230,85', 3001, 2, 30, '2,31', '233,15'],
+    ['307,69', 4000, 2, 40, '3,08', '310,77'],
+    ['307,77', 4001, 3, 20, '1,54', '309,31'],
+    ['384,62', 5000, 3, 25, '1,92', '386,54'],
+  ];
+  for (const [typed, amount, row, fee, feePln, totalPln] of cases) {
+    await amountInput(page).fill(typed);
+    await expect(page.locator('#pay-convert')).toHaveText(new RegExp(`^=\\s${sc(amount).source.slice(1)}`));
+    await expectMoney(page, 'pay-amount', typed, amount);
+    await expectMoney(page, 'pay-fee', feePln, fee);
+    await expectMoney(page, 'pay-total', totalPln, amount + fee);
+    await expect(activeRows(page)).toHaveCount(1);
+    await expect(page.locator('#commission-table tbody tr').nth(row)).toHaveAttribute('aria-current', 'true');
+  }
+  // A dot works as the decimal separator too.
+  await amountInput(page).fill('153.92');
+  await expect(page.locator('#pay-amount-sc')).toHaveText(sc(2001));
+  await expect(page.locator('#commission-table tbody tr').nth(1)).toHaveAttribute('aria-current', 'true');
+});
+
+test('PLN | SC switch converts the amount and keeps the same calculation', async ({ page }) => {
+  await login(page, buyer, 'index.html');
+  await openPayment(page, '');
+  await expect(page.getByRole('radiogroup', { name: 'Jednostka kwoty' })).toBeVisible();
+  await amountInput(page).fill('192,31');
+  await expect(page.locator('#pay-convert')).toHaveText(/^=\s2\s500\sSC$/);
+  await expectMoney(page, 'pay-amount', '192,31', 2500);
+  await expectMoney(page, 'pay-fee', '2,92', 38);
+  await expect(page.locator('#commission-table tbody tr').nth(1)).toHaveAttribute('aria-current', 'true');
+
+  await unitRadio(page, 'SC').check();
+  await expect(amountInput(page)).toHaveValue('2500');
+  await expect(page.locator('#pay-amount-unit')).toHaveText('SC');
+  await expect(page.locator('#pay-convert')).toHaveText(/^≈\s192,31\sPLN$/);
+  await expectMoney(page, 'pay-amount', '192,31', 2500);
+  await expectMoney(page, 'pay-fee', '2,92', 38);
+  await expectMoney(page, 'pay-total', '195,23', 2538);
+  await expect(activeRows(page)).toHaveCount(1);
+  await expect(page.locator('#commission-table tbody tr').nth(1)).toHaveAttribute('aria-current', 'true');
+
+  await amountInput(page).fill('2001');
+  await unitRadio(page, 'PLN').check();
+  await expect(amountInput(page)).toHaveValue('153,92');
+  await expect(page.locator('#pay-amount-unit')).toHaveText('PLN');
+  await expectMoney(page, 'pay-amount', '153,92', 2001);
+  await expectMoney(page, 'pay-fee', '2,31', 30);
+  await expect(page.locator('#commission-table tbody tr').nth(1)).toHaveAttribute('aria-current', 'true');
 });
 
 test('invalid amounts are flagged and show dashes with no active row', async ({ page }) => {
   await login(page, buyer, 'index.html');
   await openPayment(page, '');
-  for (const bad of ['abc', '0']) {
+  const cases = [
+    ['PLN', 'abc', 'w złotych'], ['PLN', '0', /co najmniej 0,08\sPLN/], ['PLN', '0,03', /co najmniej 0,08\sPLN/],
+    ['PLN', '12,345', 'najwyżej 2 cyfry'], ['PLN', '100000,01', /Maksymalna kwota to 100\s000,00\sPLN/],
+    ['SC', 'abc', 'pełnych Swapcoinów'], ['SC', '0', /co najmniej 1\sSC/], ['SC', '1300001', /Maksymalna kwota to 1\s300\s000\sSC/],
+  ];
+  for (const [unit, bad, message] of cases) {
+    await amountInput(page).fill('');
+    await unitRadio(page, unit).check();
     await amountInput(page).fill(bad);
+    await expect(page.locator('#pay-amount-error')).toContainText(message);
     await expect(amountInput(page)).toHaveAttribute('aria-invalid', 'true');
     await expect(page.locator('#pay-amount-error')).toBeVisible();
     for (const id of ['pay-amount', 'pay-fee', 'pay-total', 'pay-balance-after']) {
       await expect(page.locator(`#${id}`)).toHaveText('—');
+      await expect(page.locator(`#${id}-sc`)).toBeHidden();
     }
+    await expect(page.locator('#pay-convert')).toBeHidden();
     await expect(activeRows(page)).toHaveCount(0);
     await expect(page.locator('#pay-submit')).toBeDisabled();
   }
   await amountInput(page).fill('50');
   await expect(amountInput(page)).not.toHaveAttribute('aria-invalid', 'true');
+  await unitRadio(page, 'PLN').check();
+  await expect(amountInput(page)).toHaveValue('3,85');
+  await amountInput(page).fill('100 000,00');
+  await expect(amountInput(page)).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#pay-amount-sc')).toHaveText(sc(1300000));
 });
 
 test('simulation with enough funds shows a receipt and charges nothing', async ({ page }) => {
   await login(page, buyer, 'index.html');
   await openPayment(page, '?amount=50');
-  await expect(page.locator('#pay-fee')).toHaveText(sc(1));
-  await expect(page.locator('#pay-total')).toHaveText(sc(51));
-  await expect(page.locator('#pay-balance')).toHaveText(sc(100));
-  await expect(page.locator('#pay-balance-after')).toHaveText(sc(49));
+  await expect(amountInput(page)).toHaveValue('3,85');
+  await expectMoney(page, 'pay-fee', '0,08', 1);
+  await expectMoney(page, 'pay-total', '3,92', 51);
+  await expect(page.locator('#pay-balance-sc')).toHaveText(sc(100));
+  await expectMoney(page, 'pay-balance-after', '3,77', 49);
   await expect(page.locator('#pay-funds')).toBeHidden();
 
   await page.getByRole('button', { name: 'Symuluj płatność' }).click();
@@ -168,8 +276,10 @@ test('simulation with enough funds shows a receipt and charges nothing', async (
   await expect(title).toBeVisible();
   await expect(title).toBeFocused();
   await expect(page.locator('#pay-done')).toContainText('Swapcoiny nie zostały pobrane');
-  await expect(page.locator('#pay-done-total')).toHaveText(sc(51));
-  await expect(page.locator('#pay-done-after')).toHaveText(sc(49));
+  await expectMoney(page, 'pay-done-amount', '3,85', 50);
+  await expectMoney(page, 'pay-done-fee', '0,08', 1);
+  await expectMoney(page, 'pay-done-total', '3,92', 51);
+  await expectMoney(page, 'pay-done-after', '3,77', 49);
 
   // Nothing was charged: the wallet still holds 100 SC.
   const balance = await page.evaluate(async () => (await (await fetch('api/me/wallet')).json()).balance);
@@ -184,6 +294,31 @@ test('simulation with enough funds shows a receipt and charges nothing', async (
   await expect(amountInput(page)).toBeFocused();
 });
 
+for (const [kind, what, getId] of [['free', 'za darmo', () => freeId], ['exchange', 'na wymianę', () => exchangeId]]) {
+  test(`${kind} listing shows "Bez płatności": 0,00 PLN, no fee, nothing to simulate`, async ({ page }) => {
+    await login(page, buyer, 'index.html');
+    await openPayment(page, `?listing=${getId()}`);
+    await expect(page.locator('#pay-context')).toBeVisible();
+    const notice = page.locator('#pay-listing-notice');
+    await expect(notice).toBeVisible();
+    await expect(notice).toContainText(`To ogłoszenie jest ${what} – nie ma płatności ani prowizji.`);
+    await expectMoney(page, 'pay-amount', '0,00', 0);
+    await expect(page.locator('#pay-fee')).toHaveText('nie dotyczy');
+    await expect(page.locator('#pay-fee-sc')).toBeHidden();
+    await expect(page.locator('#pay-rate')).toHaveText('');
+    await expectMoney(page, 'pay-total', '0,00', 0);
+    await expectMoney(page, 'pay-balance-after', '7,69', 100);
+    await expect(amountInput(page)).toBeDisabled();
+    await expect(unitRadio(page, 'PLN')).toBeDisabled();
+    await expect(unitRadio(page, 'SC')).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Symuluj płatność' })).toBeDisabled();
+    await expect(page.locator('#pay-submit-note')).toContainText('nie wymaga płatności');
+    await expect(activeRows(page)).toHaveCount(0);
+    await expect(page.locator('#pay-funds')).toBeHidden();
+    await expect(page.locator('#pay-back')).toHaveAttribute('href', `listing.html?id=${getId()}`);
+  });
+}
+
 test('"Dowiedz się więcej o prowizjach" opens and explains that it is a simulation', async ({ page }) => {
   await login(page, buyer, 'index.html');
   await openPayment(page, '');
@@ -193,6 +328,8 @@ test('"Dowiedz się więcej o prowizjach" opens and explains that it is a simula
   await expect(more).toHaveAttribute('open', '');
   await expect(more).toContainText('To jest symulacja');
   await expect(more).toContainText('nic nie znika z Twojego portfela');
+  await expect(more).toContainText('Kwoty w złotówkach');
+  await expect(more).toContainText(/1\sPLN = 13\sSC/);
 });
 
 test('wallet link "Kalkulator prowizji" leads to the payment page', async ({ page }) => {
