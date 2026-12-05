@@ -342,7 +342,7 @@ INSERT INTO listings (id, user_id, type, category_id, title, description, price_
 (61, 9, 'need', 2, 'Szukam pomocy przy skręceniu szafy', 'Szukam kogoś do skręcenia nowej szafy z paczek i przykręcenia jej do ściany. Mam wkrętarkę i instrukcję.', 'fixed', 78, 2, 50.0647, 19.945, NULL, NULL, 'taken', NOW() - INTERVAL 11 DAY),
 (62, 8, 'offer', 2, 'Drobne naprawy rowerów', 'Wymieniam dętki, reguluję hamulce i przerzutki, smaruję łańcuch. Naprawiam na miejscu, u Ciebie pod blokiem.', 'fixed', 52, 2, 50.0647, 19.945, NULL, NULL, 'taken', NOW() - INTERVAL 10 DAY),
 (63, 3, 'offer', 12, 'Pomoc w pisaniu CV i listu motywacyjnego', 'Pomogę przygotować przejrzyste CV i list motywacyjny pod konkretną ofertę pracy. Spotkanie na żywo lub online.', 'fixed', 65, 3, 51.7592, 19.456, NULL, NULL, 'taken', NOW() - INTERVAL 10 DAY);
--- Otwarte płatne przejęcia muszą być wykonalne: płacący (biorący ofertę / autor potrzeby) ma dość SC.
+-- Otwarte płatne przyjęcia muszą być wykonalne: płacący (biorący ofertę / autor potrzeby) ma dość SC.
 -- Potrzeby 38 (Piotr) i 51 (Jan) kosztują 130 SC; ich autorzy wcześniej zarobili na zleceniach 61 i 62.
 INSERT INTO takeovers (listing_id, user_id, message) VALUES
 (20, 1, 'Chętnie się tym zajmę, odezwę się wieczorem.'),
@@ -370,12 +370,12 @@ END;
 UPDATE users SET referred_by = 1 WHERE id BETWEEN 2 AND 7;
 
 -- Zrealizowane zlecenia (ceny i płatności w księdze niżej):
---  20: oferta Piotra (65 SC) przejęta przez Martę: oboje poleceni przez Annę, więc bez bonusu,
---  30: oferta Bartka (65 SC) przejęta przez Tomasza: Anna dostaje 150 SC za Tomasza,
+--  20: oferta Piotra (65 SC) przyjęta przez Martę: oboje poleceni przez Annę, więc bez bonusu,
+--  30: oferta Bartka (65 SC) przyjęta przez Tomasza: Anna dostaje 150 SC za Tomasza,
 --  61: potrzeba Ewy (78 SC) zrealizowana przez Piotra: Anna dostaje 150 SC za Piotra, Piotr ma z czego zapłacić za 38,
---  62: oferta Jana (52 SC) przejęta przez Bartka: bez poleceń, Jan ma z czego zapłacić za 51,
---  63: oferta Marty (65 SC) przejęta przez Bartka: Anna dostaje 150 SC za Martę,
---  24: oferta Michała (260 SC) przejęta przez Annę w poprzednim tygodniu; Michał nie liczy się do polecenia (kontrahentem jest Anna).
+--  62: oferta Jana (52 SC) przyjęta przez Bartka: bez poleceń, Jan ma z czego zapłacić za 51,
+--  63: oferta Marty (65 SC) przyjęta przez Bartka: Anna dostaje 150 SC za Martę,
+--  24: oferta Michała (260 SC) przyjęta przez Annę w poprzednim tygodniu; Michał nie liczy się do polecenia (kontrahentem jest Anna).
 SET @purchase_at = NOW() - INTERVAL 7 DAY;
 UPDATE takeovers SET user_id = 3, created_at = NOW() - INTERVAL 13 DAY, completed_at = NOW() - INTERVAL 12 DAY WHERE listing_id = 20;
 UPDATE takeovers SET user_id = 4, created_at = NOW() - INTERVAL 11 DAY, completed_at = NOW() - INTERVAL 10 DAY WHERE listing_id = 30;

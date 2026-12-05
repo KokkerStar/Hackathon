@@ -10,7 +10,7 @@ Pozycje oznaczone **[ZAŁ]** to założenia, nie zmierzone dane.
 ## Źródła przychodu
 
 1. **Wyróżnione ogłoszenia** – płatne podbicie na górze tablicy w wybranym mieście/kategorii na kilka dni. Mikropłatność, bez abonamentu. **[ZAŁ: kilka–kilkanaście zł za wyróżnienie]**
-2. **Abonament dla małych firm usługowych** – profil firmowy, więcej aktywnych ogłoszeń naraz, statystyki wyświetleń i przejęć. **[ZAŁ: ok. 29–49 zł/mies.]** Konta prywatne pozostają bezpłatne.
+2. **Abonament dla małych firm usługowych** – profil firmowy, więcej aktywnych ogłoszeń naraz, statystyki wyświetleń i przyjęć. **[ZAŁ: ok. 29–49 zł/mies.]** Konta prywatne pozostają bezpłatne.
 3. **Partnerstwa z gminami i bankami czasu** – wersja „white label” tablicy dla gminy lub organizacji wymiany usług (opłata roczna lub licencja); banki i ubezpieczyciele jako sponsorzy lokalnych tablic w ramach działań społecznych. **[ZAŁ]**
 
 ## Swapcoiny jako pętla zaangażowania
@@ -24,17 +24,17 @@ Możliwa monetyzacja na tej podstawie (niezaimplementowana):
 
 ## Dlaczego to może działać
 
-- Niski próg wejścia: ogłoszenie i przejęcie w kilku klikach, bez płatności między użytkownikami.
+- Niski próg wejścia: ogłoszenie i przyjęcie w kilku klikach, bez płatności między użytkownikami.
 - Mechanizm łapek sortuje tablicę bez moderatora, co obniża koszt obsługi. **[ZAŁ]**
-- Przejęcie usuwa ogłoszenie z tablicy, więc tablica nie zapełnia się nieaktualnymi pozycjami.
+- Przyjęcie usuwa ogłoszenie z tablicy, więc tablica nie zapełnia się nieaktualnymi pozycjami.
 - Architektura (czyste API + statyczny frontend) pozwala dołożyć aplikację mobilną bez przepisywania backendu.
 
 ## Rozwój
 
 | Etap | Zakres |
 |---|---|
-| Teraz (MVP) | Ogłoszenia (ofertę/potrzebę), wyszukiwarka i filtry, głosowanie, przejęcie z kontaktem, konta, Swapcoiny (portfel, zadania, polecenia po pierwszej płatnej transakcji, realizacja) |
-| Następnie | Oceny po wykonaniu zlecenia (zaufanie), powiadomienia e-mail o przejęciu, zgłaszanie nadużyć i moderacja |
+| Teraz (MVP) | Ogłoszenia (ofertę/potrzebę), wyszukiwarka i filtry, głosowanie, przyjęcie z kontaktem, konta, Swapcoiny (portfel, zadania, polecenia po pierwszej płatnej transakcji, realizacja) |
+| Następnie | Oceny po wykonaniu zlecenia (zaufanie), powiadomienia e-mail o przyjęciu, zgłaszanie nadużyć i moderacja |
 | Później | Czat w aplikacji (dziś kontakt przez e-mail/dane autora), powiadomienia push, aplikacja mobilna na tym samym API |
 | Skala | Pakiety SC, promowanie za SC, wyróżnienia i abonament, partnerzy lokalni, panel dla gmin, integracje z bankami czasu |
 
@@ -42,7 +42,7 @@ Możliwa monetyzacja na tej podstawie (niezaimplementowana):
 
 - **Efekt sieciowy:** pusta tablica nie przyciąga użytkowników. Plan: start lokalny w jednym mieście, wstępne wypełnienie ogłoszeniami przez partnera (gmina, organizacja). **[ZAŁ]**
 - **Bezpieczeństwo i zaufanie:** spotkania z nieznajomymi. Plan: oceny, zgłaszanie nadużyć, weryfikacja e-mail/telefonu.
-- **Prawo:** płatne usługi między osobami mogą oznaczać działalność gospodarczą i podatki; RODO przy danych kontaktowych (dziś widoczne dopiero po przejęciu). Wymaga konsultacji prawnej. **[ZAŁ]**
+- **Prawo:** płatne usługi między osobami mogą oznaczać działalność gospodarczą i podatki; RODO przy danych kontaktowych (dziś widoczne dopiero po przyjęciu). Wymaga konsultacji prawnej. **[ZAŁ]**
 - **Monetyzacja:** użytkownicy mogą nie płacić za wyróżnienia w małych miastach; abonament dla firm jest bardziej przewidywalny, ale wymaga ich pozyskania. **[ZAŁ]**
 - **Nadużycia poleceń:** bez weryfikacji tożsamości jedna osoba może założyć kilka kont; reguły (tylko płatna transakcja, kontrahent spoza kręgu polecającego, limit 10 miesięcznie) ograniczają farmienie bonusów, ale go nie eliminują.
 - **Techniczne:** limit logowania zależny od `REMOTE_ADDR` (patrz `docs/deploy.md`), brak kolejki zadań dla powiadomień.

@@ -193,7 +193,7 @@ final class ListingWriteTest extends HttpServerTestCase
         $csrf = $this->signUp();
         $id = $this->create($csrf);
         $other = $this->switchUser('ewa@write.test');
-        [$s, $b] = $this->call('PATCH', "/api/listings/$id", ['title' => 'WT Przejęte'], ['X-CSRF-Token' => $other]);
+        [$s, $b] = $this->call('PATCH', "/api/listings/$id", ['title' => 'WT Przyjęte'], ['X-CSRF-Token' => $other]);
         $this->assertSame(403, $s);
         $this->assertSame('forbidden', $b['error']['code']);
         [$s] = $this->call('DELETE', "/api/listings/$id", null, ['X-CSRF-Token' => $other]);

@@ -1,8 +1,8 @@
 # Swap it – tablica usług
 
-Lokalna tablica wymiany usług („Nie marnuj – podaj dalej”). Ktoś oferuje swój czas lub umiejętność albo zgłasza potrzebę, społeczność głosuje łapkami, a inna osoba **przejmuje** ogłoszenie: znika ono z tablicy, a obie strony dostają dane kontaktowe. Projekt hackathonowy.
+Lokalna tablica wymiany usług („Nie marnuj – podaj dalej”). Ktoś oferuje swój czas lub umiejętność albo zgłasza potrzebę, społeczność głosuje łapkami, a inna osoba **przyjmuje** ogłoszenie: znika ono z tablicy, a obie strony dostają dane kontaktowe. Projekt hackathonowy.
 
-Funkcje: ogłoszenia typu „oferuję” / „szukam”, wyszukiwarka i filtry (kategoria, miasto, cena, daty, odległość), sortowanie, głosowanie wpływające na kolejność na żywo, przejęcie z wiadomością, zapisywanie ogłoszeń na później („Zapisane”), strona „Moje”, konta z sesją i ochroną CSRF, interfejs mobile-first z ciemnym motywem, instalowalny (manifest).
+Funkcje: ogłoszenia typu „oferuję” / „szukam”, wyszukiwarka i filtry (kategoria, miasto, cena, daty, odległość), sortowanie, głosowanie wpływające na kolejność na żywo, przyjęcie z wiadomością, zapisywanie ogłoszeń na później („Zapisane”), strona „Moje”, konta z sesją i ochroną CSRF, interfejs mobile-first z ciemnym motywem, instalowalny (manifest).
 
 | | | |
 |---|---|---|
@@ -11,7 +11,7 @@ Funkcje: ogłoszenia typu „oferuję” / „szukam”, wyszukiwarka i filtry (
 
 ## Zapisane oferty
 
-Zalogowany użytkownik zapisuje cudze ogłoszenie zakładką na karcie lub na stronie ogłoszenia (`PUT/DELETE /api/listings/{id}/save`), a listę ma w „Moje” → „Zapisane” (`me.html?tab=saved`, `GET /api/me/saved`). Pozycja znika, gdy ogłoszenie zostanie przejęte, zamknięte lub usunięte albo wygaśnie (`available_to` w przeszłości); własnego ogłoszenia zapisać nie można.
+Zalogowany użytkownik zapisuje cudze ogłoszenie zakładką na karcie lub na stronie ogłoszenia (`PUT/DELETE /api/listings/{id}/save`), a listę ma w „Moje” → „Zapisane” (`me.html?tab=saved`, `GET /api/me/saved`). Pozycja znika, gdy ogłoszenie zostanie przyjęte, zamknięte lub usunięte albo wygaśnie (`available_to` w przeszłości); własnego ogłoszenia zapisać nie można.
 
 ## Swapcoiny (SC)
 
@@ -21,7 +21,7 @@ Wewnętrzna waluta Swap it: **1 PLN = 13 SC**, zawsze pełne monety. Ogłoszenie
 - **Zdobywanie:** +100 SC na start, +150 SC za poleconą osobę, gdy ta zrealizuje swoją pierwszą płatną transakcję (> 0 SC) z kimś innym niż Ty lub inna osoba z Twoim kodem (do 10 w miesiącu), oraz zadania tygodniowe. Wystawienie ogłoszenia nie daje SC, a realizacja zlecenia nie daje żadnego bonusu: wykonawca dostaje wyłącznie cenę zlecenia.
 - **Zadania:** skorzystaj z 1 oferty (+20 SC; liczy się potwierdzona realizacja, w której płacisz), zrealizuj 1 zlecenie (+30 SC), oceń 3 ogłoszenia (+10 SC) co tydzień oraz jednorazowo uzupełnij profil (+15 SC). Nagrodę odbiera się przyciskiem na stronie Profil.
 - **Polecenia:** każdy ma kod i link `register.html?ref=KOD`; nowa osoba wpisuje kod przy rejestracji, a polecający dostaje 150 SC, gdy ta zrealizuje pierwszą płatną transakcję (cena > 0 SC, jako płacący lub wykonawca), w której kontrahent nie jest polecającym ani inną osobą poleconą przez tego samego polecającego. Darmowe zlecenia i transakcje „w kółku” poleconych nie wypłacają bonusu (ochrona przed farmieniem kont).
-- **Realizacja:** po przejęciu ogłoszenia płacący (przy ofercie przejmujący, przy potrzebie autor) potwierdza wykonanie w „Moje” („Potwierdź realizację”). Wtedy wykonawca dostaje cenę zlecenia (ogłoszenie za darmo nie przenosi SC). Przy płatnej ofercie przejmujący musi mieć dość SC już w chwili przejęcia.
+- **Realizacja:** po przyjęciu ogłoszenia płacący (przy ofercie przyjmujący, przy potrzebie autor) potwierdza wykonanie w „Moje” („Potwierdź realizację”). Wtedy wykonawca dostaje cenę zlecenia (ogłoszenie za darmo nie przenosi SC). Przy płatnej ofercie przyjmujący musi mieć dość SC już w chwili przyjęcia.
 
 ## Stos
 

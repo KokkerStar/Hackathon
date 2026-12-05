@@ -32,11 +32,11 @@ final class TakeoverTest extends HttpServerTestCase
         return $body['csrf_token'];
     }
 
-    private function createListing(string $csrf, string $title = 'TK Ogłoszenie do przejęcia'): int
+    private function createListing(string $csrf, string $title = 'TK Ogłoszenie do przyjęcia'): int
     {
         [$s, $b] = $this->call('POST', '/api/listings', [
             'type' => 'offer', 'category_id' => 1, 'title' => $title,
-            'description' => 'Opis ogłoszenia na potrzeby testów przejmowania.', 'price_type' => 'free', 'city_id' => 1,
+            'description' => 'Opis ogłoszenia na potrzeby testów przyjmowania.', 'price_type' => 'free', 'city_id' => 1,
         ], ['X-CSRF-Token' => $csrf]);
         $this->assertSame(201, $s, json_encode($b));
 
@@ -55,7 +55,7 @@ final class TakeoverTest extends HttpServerTestCase
     {
         $id = $this->createListing($this->signUp('owner@take.test', 'Właściciel'));
 
-        return [$id, $this->signUp('taker@take.test', 'Przejmujący')];
+        return [$id, $this->signUp('taker@take.test', 'Przyjmujący')];
     }
 
     public function testTakeoverReturns201AndListingLeavesBoard(): void
@@ -164,7 +164,7 @@ final class TakeoverTest extends HttpServerTestCase
         $item = $b['items'][0];
         $this->assertSame($id, $item['id']);
         $this->assertSame('taken', $item['status']);
-        $this->assertSame(['display_name' => 'Przejmujący', 'email' => 'taker@take.test'], $item['taken_by']);
+        $this->assertSame(['display_name' => 'Przyjmujący', 'email' => 'taker@take.test'], $item['taken_by']);
         $this->assertSame('Zadzwonię jutro', $item['message']);
         $this->assertNotEmpty($item['taken_at']);
         foreach (['title', 'category', 'city', 'price_type', 'price_amount', 'upvotes', 'downvotes', 'score', 'created_at', 'type'] as $k) {

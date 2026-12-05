@@ -148,7 +148,7 @@ function activityItem(item, key) {
       h('li', {}, voteTally(item)),
     ),
     key === 'taken'
-      ? contactCard({ label: 'Przejął(a)', person: item.taken_by, message: item.message, messageLabel: 'Wiadomość od tej osoby', takenAt: item.taken_at })
+      ? contactCard({ label: 'Przyjął(a)', person: item.taken_by, message: item.message, messageLabel: 'Wiadomość od tej osoby', takenAt: item.taken_at })
       : null,
     key === 'takeovers'
       ? contactCard({ label: 'Kontakt do autora', person: item.author, message: item.message, messageLabel: 'Twoja wiadomość', takenAt: item.taken_at })
@@ -192,7 +192,7 @@ const WAITING_LABEL = 'Czeka na potwierdzenie';
 function statusPill(status) {
   const map = {
     active: ['Aktywne', 'status-pill--active'],
-    taken: ['Przejęte', 'status-pill--taken'],
+    taken: ['Przyjęte', 'status-pill--taken'],
     closed: ['Zamknięte', 'status-pill--closed'],
   };
   const [label, cls] = map[status] ?? [status, ''];
@@ -205,10 +205,10 @@ function donePill() {
 
 const EMPTY = {
   active: ['Nie masz aktywnych ogłoszeń', 'Masz wolną chwilę, narzędzie albo umiejętność? Podaj dalej – sąsiedzi czekają.', 'new.html', 'Dodaj ogłoszenie'],
-  taken: ['Nikt jeszcze nie przejął Twoich ogłoszeń', 'Gdy ktoś kliknie „Przejmuję” lub „Pomogę”, zobaczysz tu jego kontakt.', null, null],
+  taken: ['Nikt jeszcze nie przyjął Twoich ogłoszeń', 'Gdy ktoś kliknie „Przyjmuję” lub „Pomogę”, zobaczysz tu jego kontakt.', null, null],
   closed: ['Brak zamkniętych ogłoszeń', 'Ogłoszenia, które zamkniesz, trafią tutaj.', null, null],
-  saved: ['Nie masz zapisanych ogłoszeń', 'Kliknij zakładkę na karcie ogłoszenia, a wróci tu, dopóki ktoś go nie przejmie.', 'index.html', 'Przeglądaj tablicę'],
-  takeovers: ['Jeszcze niczego nie przejęłaś/przejąłeś', 'Przejrzyj tablicę – może ktoś w okolicy potrzebuje właśnie Twojej pomocy.', 'index.html', 'Przeglądaj tablicę'],
+  saved: ['Nie masz zapisanych ogłoszeń', 'Kliknij zakładkę na karcie ogłoszenia, a wróci tu, dopóki ktoś go nie przyjmie.', 'index.html', 'Przeglądaj tablicę'],
+  takeovers: ['Jeszcze niczego nie przyjęłaś/przyjąłeś', 'Przejrzyj tablicę – może ktoś w okolicy potrzebuje właśnie Twojej pomocy.', 'index.html', 'Przeglądaj tablicę'],
 };
 
 function emptyState(key) {
@@ -288,7 +288,7 @@ async function closeListing(item, btn) {
   } catch (err) {
     btn.disabled = false;
     if (err?.status === 409) {
-      toast('Tego ogłoszenia nie da się już zamknąć – ktoś je przejął.', { type: 'error' });
+      toast('Tego ogłoszenia nie da się już zamknąć – ktoś je przyjął.', { type: 'error' });
       load();
       return;
     }

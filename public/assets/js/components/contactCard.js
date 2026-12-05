@@ -4,7 +4,7 @@ import { formatRelative } from '../lib/format.js';
 import { icon } from './icons.js';
 
 /**
- * @param opts.label        e.g. "Przejął(a)" / "Kontakt do autora"
+ * @param opts.label        e.g. "Przyjął(a)" / "Kontakt do autora"
  * @param opts.person       { display_name, email }
  * @param opts.message      optional takeover message
  * @param opts.messageLabel label above the message

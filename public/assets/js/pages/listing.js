@@ -116,7 +116,7 @@ function render(item) {
 
 function statusBanner(item) {
   if (item.status === 'taken') {
-    return h('p', { class: 'status-pill status-pill--taken' }, icon('check', { size: 16 }), h('span', {}, item.is_mine ? 'Przejęte – ogłoszenie zniknęło z tablicy' : 'Przejęte przez Ciebie'));
+    return h('p', { class: 'status-pill status-pill--taken' }, icon('check', { size: 16 }), h('span', {}, item.is_mine ? 'Przyjęte – ogłoszenie zniknęło z tablicy' : 'Przyjęte przez Ciebie'));
   }
   if (item.status === 'closed') return h('p', { class: 'status-pill status-pill--closed' }, icon('archive', { size: 16 }), h('span', {}, 'Ogłoszenie zamknięte'));
   return null;
@@ -148,7 +148,7 @@ function takeArea(item) {
     ];
   }
   if (item.taken_by) {
-    return contactCard({ label: 'Przejął(a)', person: item.taken_by, message: item.message, messageLabel: 'Wiadomość od tej osoby', takenAt: item.taken_at });
+    return contactCard({ label: 'Przyjął(a)', person: item.taken_by, message: item.message, messageLabel: 'Wiadomość od tej osoby', takenAt: item.taken_at });
   }
   if (item.status === 'taken' && item.author?.email) {
     return contactCard({ label: 'Kontakt do autora', person: item.author, message: item.message, messageLabel: 'Twoja wiadomość', takenAt: item.taken_at });
@@ -209,7 +209,7 @@ function renderNotFound() {
       h('span', { class: 'state__icon' }, icon('searchX', { size: 32 })),
       h('p', { class: 'state__code' }, '404'),
       h('h1', { class: 'state__title' }, 'Tego ogłoszenia już tu nie ma'),
-      h('p', { class: 'state__text' }, 'Mogło zostać przejęte przez kogoś z sąsiedztwa albo zamknięte przez autora. Na tablicy czeka więcej.'),
+      h('p', { class: 'state__text' }, 'Mogło zostać przyjęte przez kogoś z sąsiedztwa albo zamknięte przez autora. Na tablicy czeka więcej.'),
       h('div', { class: 'state__actions' }, h('a', { class: 'btn btn--primary', href: 'index.html' }, icon('arrowLeft', { size: 18 }), h('span', {}, 'Wróć do tablicy'))),
     ),
   );

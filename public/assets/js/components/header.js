@@ -55,7 +55,7 @@ export function renderAuthSlot(slot, user = null) {
         {
           class: 'btn btn--ghost btn--sm auth-user__mine',
           href: 'me.html',
-          title: `Moje ogłoszenia i przejęcia – ${user.display_name}`,
+          title: `Moje ogłoszenia i przyjęcia – ${user.display_name}`,
           'aria-current': onPage('me.html') ? 'page' : null,
         },
         icon('inbox', { size: 18 }),
