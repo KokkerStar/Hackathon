@@ -8,7 +8,7 @@ use App\Support\Db;
 use PDO;
 use PHPUnit\Framework\TestCase;
 
-/** Boots the real front controller on PHP's built-in server (random port, podaj_test DB) and talks to it with cookies. */
+/** Boots the real front controller on PHP's built-in server (random port, swapit_test DB) and talks to it with cookies. */
 abstract class HttpServerTestCase extends TestCase
 {
     protected static PDO $pdo;
@@ -20,7 +20,7 @@ abstract class HttpServerTestCase extends TestCase
     public static function setUpBeforeClass(): void
     {
         $root = dirname(__DIR__, 3);
-        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/database/migrate.php') . ' --fresh --seed --db=podaj_test 2>&1', $out, $code);
+        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/database/migrate.php') . ' --fresh --seed --db=swapit_test 2>&1', $out, $code);
         self::assertSame(0, $code, implode("\n", $out));
         Db::reset();
         self::$pdo = Db::connection();
@@ -34,7 +34,7 @@ abstract class HttpServerTestCase extends TestCase
             [0 => ['pipe', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']],
             $pipes,
             $root,
-            array_merge(getenv(), ['DB_NAME' => 'podaj_test'])
+            array_merge(getenv(), ['DB_NAME' => 'swapit_test'])
         );
         for ($i = 0; $i < 50; $i++) {
             if (@fsockopen('127.0.0.1', self::$port)) {

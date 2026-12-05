@@ -61,9 +61,9 @@ export function mountHeader(root = document.getElementById('site-header')) {
       { class: 'site-header__inner container' },
       h(
         'a',
-        { class: 'brand', href: 'index.html', 'aria-label': 'Podaj Dalej – strona główna' },
+        { class: 'brand', href: 'index.html', 'aria-label': 'Swap it – strona główna' },
         h('span', { class: 'brand__mark' }, icon('forward', { size: 20 })),
-        h('span', { class: 'brand__name' }, 'Podaj', h('em', {}, ' Dalej')),
+        h('span', { class: 'brand__name' }, 'Swap', h('em', {}, ' it')),
       ),
       h(
         'nav',

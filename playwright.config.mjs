@@ -1,10 +1,10 @@
 // E2E smoke test: `npx playwright test --trace off`
-// Self-contained: recreates its own database (podaj_e2e – never `podaj` or `podaj_test`)
+// Self-contained: recreates its own database (swapit_e2e – never `swapit` or `swapit_test`)
 // and serves the app with `php -S` on a free port.
 import { defineConfig, devices } from '@playwright/test';
 import { createServer } from 'node:net';
 
-const E2E_DB = 'podaj_e2e';
+const E2E_DB = 'swapit_e2e';
 
 function freePort() {
   return new Promise((resolve, reject) => {

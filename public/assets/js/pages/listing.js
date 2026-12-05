@@ -59,7 +59,7 @@ function fact(iconName, label, value, extraClass = '') {
 }
 
 function render(item) {
-  document.title = `${item.title} – Podaj Dalej`;
+  document.title = `${item.title} – Swap it`;
   const when = formatDateRange(item.available_from, item.available_to) || 'Termin do ustalenia';
   const created = parseApiDate(item.created_at);
   const shareBtn = h('button', { type: 'button', class: 'btn btn--ghost btn--sm', onClick: () => share(item) }, icon('share', { size: 18 }), h('span', {}, 'Udostępnij'));
@@ -196,7 +196,7 @@ async function share(item) {
 }
 
 function renderNotFound() {
-  document.title = 'Nie znaleziono ogłoszenia – Podaj Dalej';
+  document.title = 'Nie znaleziono ogłoszenia – Swap it';
   root.replaceChildren(
     h(
       'div',

@@ -16,7 +16,7 @@ final class SchemaTest extends TestCase
     public static function setUpBeforeClass(): void
     {
         $cmd = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(dirname(__DIR__, 3) . '/database/migrate.php')
-            . ' --fresh --seed --db=podaj_test 2>&1';
+            . ' --fresh --seed --db=swapit_test 2>&1';
         exec($cmd, $out, $code);
         self::assertSame(0, $code, implode("\n", $out));
         Db::reset();

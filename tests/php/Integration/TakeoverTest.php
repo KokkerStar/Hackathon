@@ -254,7 +254,7 @@ final class TakeoverTest extends HttpServerTestCase
                     [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
                     $pipes,
                     $root,
-                    array_merge(getenv(), ['DB_NAME' => 'podaj_test'])
+                    array_merge(getenv(), ['DB_NAME' => 'swapit_test'])
                 );
                 $this->assertIsResource($p, 'proc_open failed');
                 $procs[$uid] = [$p, $pipes];

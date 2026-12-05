@@ -1,5 +1,5 @@
 // Smoke test of the whole flow on a 390×844 phone with geolocation denied.
-// Run: npx playwright test --trace off   (see playwright.config.mjs – uses its own DB podaj_e2e)
+// Run: npx playwright test --trace off   (see playwright.config.mjs – uses its own DB swapit_e2e)
 import { test, expect } from '@playwright/test';
 
 const run = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -138,7 +138,7 @@ test('polish: installable, local fonts, network-error retry, stale vote, focus a
   const res = await request.get(href);
   expect(res.ok()).toBe(true);
   const manifest = await res.json();
-  expect(manifest.name).toContain('Podaj Dalej');
+  expect(manifest.name).toContain('Swap it');
   expect(manifest.start_url).toBeTruthy();
   expect(manifest.display).toBe('standalone');
   const sizes = manifest.icons.map((i) => i.sizes);

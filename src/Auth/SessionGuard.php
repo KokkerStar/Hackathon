@@ -72,7 +72,7 @@ final class SessionGuard
 
     public static function cookieName(): string
     {
-        return 'podaj_sid';
+        return 'swapit_sid';
     }
 
     public static function login(int $userId): void

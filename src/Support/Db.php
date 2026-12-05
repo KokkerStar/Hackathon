@@ -46,8 +46,8 @@ final class Db
         $cfg = [
             'DB_HOST' => '127.0.0.1',
             'DB_PORT' => '3306',
-            'DB_NAME' => 'podaj',
-            'DB_USER' => 'podaj',
+            'DB_NAME' => 'swapit',
+            'DB_USER' => 'swapit',
             'DB_PASS' => '',
         ];
         $file = dirname(__DIR__, 2) . '/.env';

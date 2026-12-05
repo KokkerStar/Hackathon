@@ -1,6 +1,6 @@
 {
-    "name": "podaj-dalej/tablica-uslug",
-    "description": "Podaj Dalej - tablica usług",
+    "name": "swap-it/tablica-uslug",
+    "description": "Swap it - tablica usług",
     "type": "project",
     "require": {
         "php": ">=8.2",

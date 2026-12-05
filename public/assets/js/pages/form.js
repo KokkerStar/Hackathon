@@ -49,7 +49,7 @@ async function init() {
 }
 
 function renderBlocked(message, retry = false) {
-  document.title = 'Edycja ogłoszenia – Podaj Dalej';
+  document.title = 'Edycja ogłoszenia – Swap it';
   root.replaceChildren(
     h(
       'div',
@@ -160,7 +160,7 @@ function renderForm(listing) {
     h('div', { class: 'lform__actions' }, submitBtn, h('a', { class: 'btn btn--ghost', href: editId ? `listing.html?id=${editId}` : 'index.html' }, 'Anuluj')),
   );
 
-  document.title = `${editId ? 'Edytuj ogłoszenie' : 'Dodaj ogłoszenie'} – Podaj Dalej`;
+  document.title = `${editId ? 'Edytuj ogłoszenie' : 'Dodaj ogłoszenie'} – Swap it`;
   root.replaceChildren(form);
   wire();
   updateCounters();
