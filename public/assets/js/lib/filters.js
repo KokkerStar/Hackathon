@@ -86,7 +86,7 @@ function pairs(f) {
     add('lat', f.lat);
     add('lng', f.lng);
   }
-  add('radius_km', f.radiusKm);
+  if (hasOrigin(f)) add('radius_km', f.radiusKm); // a radius without a city/point means nothing
   if (f.priceTypes?.length) add('price_type', f.priceTypes.join(','));
   add('price_min', f.priceMin);
   add('price_max', f.priceMax);
@@ -127,7 +127,5 @@ export function activeFilterCount(f) {
 
 /** Query params object for GET /api/listings (without page/per_page). A radius without a point is dropped. */
 export function toApiParams(f) {
-  const params = Object.fromEntries(pairs(f));
-  if (!hasOrigin(f)) delete params.radius_km;
-  return params;
+  return Object.fromEntries(pairs(f));
 }

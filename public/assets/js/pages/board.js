@@ -129,6 +129,7 @@ async function loadPage() {
     state.done = page * PER_PAGE >= data.total || data.items.length === 0;
     renderCount();
     renderNotice(data.sort_applied);
+    els.chips.hidden = els.chips.childElementCount === 0;
     panel?.update(state.filters, data.total);
     els.end.hidden = !(state.done && data.total > PER_PAGE);
   } catch (err) {
@@ -244,6 +245,10 @@ function showError(err) {
   state.error = err;
   const invalid = err?.status === 422;
   els.results.removeAttribute('aria-busy');
+  // Nothing on the page may contradict the error: no stale sort notice, chips or "end of list".
+  els.notice.replaceChildren();
+  els.chips.hidden = true;
+  els.end.hidden = true;
   els.results.replaceChildren(
     h(
       'div',
@@ -256,7 +261,7 @@ function showError(err) {
         { class: 'state__actions' },
         invalid
           ? h('button', { type: 'button', class: 'btn btn--primary', onClick: () => setFilters({ ...DEFAULT_FILTERS }) }, 'Wyczyść filtry')
-          : h('button', { type: 'button', class: 'btn btn--primary', onClick: () => (panel ? reload() : location.reload()) }, 'Spróbuj ponownie'),
+          : h('button', { type: 'button', class: 'btn btn--primary', onClick: () => { if (!panel) return location.reload(); reload(); els.results.focus({ preventScroll: true }); } }, 'Spróbuj ponownie'),
       ),
     ),
   );
@@ -391,7 +396,7 @@ function syncSheetMode() {
   if (desktop.matches) {
     panel.el.classList.remove('is-open');
     panel.el.inert = false;
-    panel.el.removeAttribute('role');
+    panel.el.setAttribute('role', 'complementary');
     panel.el.removeAttribute('aria-modal');
     els.backdrop.hidden = true;
     document.body.classList.remove('sheet-open');
@@ -420,6 +425,8 @@ function openSheet(focusSelector) {
 function closeSheet() {
   if (desktop.matches) return;
   panel.el.classList.remove('is-open');
+  panel.el.setAttribute('role', 'complementary');
+  panel.el.removeAttribute('aria-modal');
   panel.el.inert = true;
   els.backdrop.hidden = true;
   document.body.classList.remove('sheet-open');

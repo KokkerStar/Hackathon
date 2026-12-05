@@ -12,9 +12,10 @@ const INACTIVE_HINT = 'Głosowanie jest zamknięte – ogłoszenie nie jest już
 /**
  * @param item listing with id, upvotes, downvotes, my_vote, is_mine, status?
  * @param opts.onChange(item) called with the server-confirmed item after a successful vote
+ * @param opts.onGone(item)   the listing is no longer active (409 not_active / 404) – the caller removes or reloads it
  * @param opts.size 'sm' (cards) | 'lg' (listing page)
  */
-export function voteButtons(item, { onChange, size = 'sm' } = {}) {
+export function voteButtons(item, { onChange, onGone, size = 'sm' } = {}) {
   let state = { upvotes: item.upvotes, downvotes: item.downvotes, my_vote: item.my_vote || 0 };
   let busy = false;
   const inactive = item.status !== undefined && item.status !== 'active';
@@ -94,7 +95,9 @@ export function voteButtons(item, { onChange, size = 'sm' } = {}) {
         goToLogin();
         return;
       }
-      toast(err?.code === 'not_active' ? 'To ogłoszenie nie jest już aktywne – nie można na nie głosować.' : err?.message || 'Nie udało się zapisać głosu.', { type: 'error' });
+      const gone = err?.code === 'not_active' || err?.status === 404;
+      toast(gone ? 'To ogłoszenie nie jest już aktywne – nie można na nie głosować.' : err?.message || 'Nie udało się zapisać głosu.', { type: 'error' });
+      if (gone) onGone?.(item);
     } finally {
       setBusy(false);
     }

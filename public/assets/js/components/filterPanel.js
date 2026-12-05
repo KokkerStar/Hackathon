@@ -51,7 +51,13 @@ export function filterPanel({ categories, cities, onChange, onReset, onClose }) 
   // Location
   const citySelect = h(
     'select',
-    { id: 'f-city', class: 'input', onChange: () => onChange({ cityId: citySelect.value ? Number(citySelect.value) : null, lat: null, lng: null }) },
+    { id: 'f-city', class: 'input', onChange: () =>
+        onChange(
+          citySelect.value
+            ? { cityId: Number(citySelect.value), lat: null, lng: null }
+            : { cityId: null, lat: null, lng: null, radiusKm: null }, // "Cała Polska" – a radius no longer applies
+        ),
+    },
     h('option', { value: '' }, 'Cała Polska'),
     ...cities.map((c) => h('option', { value: c.id }, c.name)),
   );
@@ -132,8 +138,9 @@ export function filterPanel({ categories, cities, onChange, onReset, onClose }) 
   const showResults = h('button', { type: 'button', class: 'btn btn--primary filters__show', onClick: () => onClose() }, 'Pokaż wyniki');
 
   const el = h(
-    'aside',
-    { class: 'filters', id: 'filters', 'aria-labelledby': 'filters-title' },
+    'div',
+    // complementary on desktop (sidebar); the board page switches it to a modal dialog for the mobile sheet
+    { class: 'filters', id: 'filters', role: 'complementary', 'aria-labelledby': 'filters-title' },
     h(
       'div',
       { class: 'filters__head' },

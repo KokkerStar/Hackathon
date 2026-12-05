@@ -1,7 +1,7 @@
 // Add / edit listing: new.html (create) and new.html?id=123 (edit).
 import { apiGet, apiSend } from '../lib/api.js';
 import { fetchMe } from '../lib/auth.js';
-import { h } from '../lib/dom.js';
+import { h, prefersReducedMotion } from '../lib/dom.js';
 import { LIMITS, PRICE_TYPES, effectiveAmount, payloadAmount, validateListing } from '../lib/listingForm.js';
 import { mountHeader } from '../components/header.js';
 import { icon } from '../components/icons.js';
@@ -280,7 +280,7 @@ function focusFirst(el) {
   if (!el) return;
   const focusable = el.matches('input,textarea,select') ? el : el.querySelector('input');
   (focusable ?? el).focus?.();
-  el.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+  el.scrollIntoView?.({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
 }
 
 async function onSubmit(e) {

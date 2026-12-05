@@ -1,6 +1,6 @@
 // Listing detail page: listing.html?id=123
 import { apiGet, apiSend } from '../lib/api.js';
-import { h } from '../lib/dom.js';
+import { h, prefersReducedMotion } from '../lib/dom.js';
 import { formatDateRange, formatRelative, parseApiDate } from '../lib/format.js';
 import { mountHeader } from '../components/header.js';
 import { typeBadge, categoryTag, priceTag } from '../components/listingCard.js';
@@ -51,8 +51,9 @@ function fact(iconName, label, value, extraClass = '') {
   return h(
     'div',
     { class: `fact ${extraClass}`.trim() },
-    h('span', { class: 'fact__icon' }, icon(iconName, { size: 20 })),
-    h('div', {}, h('dt', { class: 'fact__label' }, label), h('dd', { class: 'fact__value' }, value)),
+    // dl > div > dt + dd only (the icon lives inside the dt) – keeps the definition list valid.
+    h('dt', { class: 'fact__label' }, h('span', { class: 'fact__icon', 'aria-hidden': 'true' }, icon(iconName, { size: 20 })), label),
+    h('dd', { class: 'fact__value' }, value),
   );
 }
 
@@ -100,7 +101,7 @@ function render(item) {
             fact('pin', 'Miejsce', item.city?.name ?? ''),
             fact('calendar', 'Dostępność', when),
           ),
-          h('div', { class: 'detail__votes', id: 'listing-votes', 'data-slot': 'votes' }, h('span', { class: 'detail__votes-label' }, 'Głosy sąsiadów'), voteButtons(item, { size: 'lg' })),
+          h('div', { class: 'detail__votes', id: 'listing-votes', 'data-slot': 'votes' }, h('span', { class: 'detail__votes-label' }, 'Głosy sąsiadów'), voteButtons(item, { size: 'lg', onGone: () => load() })),
           h('div', { class: 'detail__actions', id: 'listing-actions', 'data-slot': 'take' }, takeArea(item)),
           item.is_mine && item.status === 'active' ? ownerActions(item) : null,
           h('div', { class: 'detail__share' }, shareBtn),
@@ -124,9 +125,16 @@ function takeArea(item) {
     return [
       takeButton(item, {
         block: true,
-        onTaken: () => {
+        onTaken: async () => {
           toast(TAKEN_TOAST, { type: 'success', timeout: 6000, action: { label: 'Moje', href: 'me.html?tab=takeovers' } });
-          load();
+          await load();
+          // The button that had focus is gone – continue at the new contact card (or the page heading).
+          const target = root.querySelector('#listing-actions .contact') ?? root.querySelector('h1');
+          if (target) {
+            target.tabIndex = -1;
+            target.focus({ preventScroll: true });
+            target.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+          }
         },
         onGone: () => load(),
       }),

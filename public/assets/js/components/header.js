@@ -2,6 +2,7 @@
 import { h } from '../lib/dom.js';
 import { icon } from './icons.js';
 import { fetchMe, logout } from '../lib/auth.js';
+import { initials } from './contactCard.js';
 
 export function renderAuthSlot(slot, user = null) {
   if (!user) {
@@ -26,7 +27,12 @@ export function renderAuthSlot(slot, user = null) {
         icon('inbox', { size: 18 }),
         h('span', {}, 'Moje'),
       ),
-      h('span', { class: 'auth-user__name' }, user.display_name),
+      h(
+        'span',
+        { class: 'auth-user__name', title: user.display_name },
+        h('span', { class: 'avatar avatar--sm', 'aria-hidden': 'true' }, initials(user.display_name)),
+        h('span', { class: 'auth-user__label' }, user.display_name),
+      ),
       h(
         'button',
         {

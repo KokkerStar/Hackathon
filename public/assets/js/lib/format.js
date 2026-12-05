@@ -36,12 +36,16 @@ export function formatPrice({ price_type: type, price_amount: amount }) {
 }
 
 export function formatDistance(km) {
+  if (km === null || km === undefined || km === '') return '';
   const n = Number(km);
   if (!Number.isFinite(n)) return '';
   if (n < 0.1) return 'w pobliżu';
-  if (n < 1) return `${Math.round(n * 100) * 10} m`;
-  if (n >= 100) return `${Math.round(n)} km`;
-  return `${(Math.round(n * 10) / 10).toFixed(1).replace('.', ',')} km`;
+  // Round first, then pick the unit, so 0.996 km is "1,0 km" (not "1000 m") and 99.96 km is "100 km".
+  const metres = Math.round(n * 100) * 10;
+  if (metres < 1000) return `${metres} m`;
+  const tenths = Math.round(n * 10) / 10;
+  if (tenths >= 100) return `${Math.round(n)} km`;
+  return `${tenths.toFixed(1).replace('.', ',')} km`;
 }
 
 /** Parses API datetimes ("YYYY-MM-DD HH:MM:SS", UTC) and ISO strings. */

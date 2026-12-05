@@ -1,4 +1,32 @@
 /* Design tokens – Podaj Dalej. Warm paper, deep green brand, teal = „Oferuję”, coral = „Szukam”. */
+/* Fraunces – self-hosted (SIL OFL 1.1, see assets/fonts/OFL.txt). Subsets of the Google Fonts v38 files
+   (SOFT=100 baked in) made with fontTools: latin + Polish letters, variable opsz 9–144 / wght 500–700;
+   italic is a static A–Z/a–z cut used only by the wordmark. */
+@font-face {
+  font-family: "Fraunces";
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url("../fonts/fraunces-latin.woff2") format("woff2");
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2013-2014, U+2018-201E, U+2022, U+2026, U+20AC, U+2212;
+}
+@font-face {
+  font-family: "Fraunces";
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url("../fonts/fraunces-latin-ext-pl.woff2") format("woff2");
+  unicode-range: U+0104-0107, U+0118-0119, U+0141-0144, U+015A-015B, U+0179-017C;
+}
+@font-face {
+  font-family: "Fraunces";
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/fraunces-italic-latin.woff2") format("woff2");
+  unicode-range: U+0020, U+0041-005A, U+0061-007A;
+}
+
 :root {
   color-scheme: light dark;
 
@@ -15,10 +43,11 @@
   --surface-sunken: #efe7d9;
   --line: #e4dccd;
   --line-strong: #cfc4b0;
+  --field-line: #948975; /* form-field borders: ≥ 3:1 on surface and bg (WCAG 1.4.11) */
 
   --ink: #1e2622;
   --ink-2: #4e5952;
-  --ink-3: #6b746d;
+  --ink-3: #5f6862; /* ≥ 4.5:1 on bg, surface, surface-2 and surface-sunken */
 
   /* Listing types */
   --offer: #0d7466;
@@ -96,6 +125,7 @@
     --surface-sunken: #161d19;
     --line: #2c3832;
     --line-strong: #3c4a43;
+    --field-line: #66766d;
 
     --ink: #ece7dc;
     --ink-2: #b8b5aa;

@@ -14,7 +14,7 @@ export function contactCard({ label, person, message, messageLabel = 'WiadomoÅ›Ä
   const email = person?.email ?? '';
   return h(
     'div',
-    { class: 'contact' },
+    { class: 'contact', role: 'group', 'aria-label': `${label}: ${person?.display_name ?? ''}` },
     h('p', { class: 'contact__label' }, icon('hand', { size: 16 }), h('span', {}, label), takenAt ? h('span', { class: 'contact__when' }, `Â· ${formatRelative(takenAt)}`) : null),
     h(
       'div',
@@ -24,13 +24,18 @@ export function contactCard({ label, person, message, messageLabel = 'WiadomoÅ›Ä
         'div',
         { class: 'contact__who' },
         h('strong', {}, person?.display_name ?? ''),
-        email ? h('a', { class: 'contact__email', href: `mailto:${email}` }, icon('mail', { size: 16 }), h('span', {}, email)) : null,
+        email ? h('a', { class: 'contact__email', href: mailtoHref(email) }, icon('mail', { size: 16 }), h('span', {}, email)) : null,
       ),
     ),
     message
       ? h('figure', { class: 'contact__msg' }, h('figcaption', {}, messageLabel), h('blockquote', {}, message))
       : null,
   );
+}
+
+/** mailto: link with the address percent-encoded (keeps "@"), so "?" / "&" in data cannot add headers like bcc. */
+export function mailtoHref(email) {
+  return `mailto:${String(email).split('@').map(encodeURIComponent).join('@')}`;
 }
 
 export function initials(name = '') {

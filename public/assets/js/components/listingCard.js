@@ -42,7 +42,8 @@ export function listingUrl(id) {
 /**
  * @param item listing from GET /api/listings
  * @param opts.onVote(item)           server-confirmed vote (item carries new upvotes/downvotes/score/my_vote)
- * @param opts.onTake(item, outcome)  outcome 'taken' (we took it) | 'gone' (someone was faster / it disappeared)
+ * @param opts.onTake(item, outcome)  outcome 'taken' (we took it) | 'gone' (someone was faster / it disappeared –
+ *                                    also when a vote finds it no longer active)
  */
 export function listingCard(item, { onVote, onTake } = {}) {
   const place = [item.city?.name, item.distance_km !== undefined ? formatDistance(item.distance_km) : null]
@@ -50,7 +51,7 @@ export function listingCard(item, { onVote, onTake } = {}) {
     .join(' · ');
   const when = formatDateRange(item.available_from, item.available_to);
 
-  const votes = h('div', { class: 'card__votes', 'data-slot': 'votes' }, voteButtons(item, { onChange: onVote }));
+  const votes = h('div', { class: 'card__votes', 'data-slot': 'votes' }, voteButtons(item, { onChange: onVote, onGone: () => onTake?.(item, 'gone') }));
   const take = h(
     'div',
     { class: 'card__take', 'data-slot': 'take' },

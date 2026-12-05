@@ -54,3 +54,8 @@ test('builds API params without defaults and without a radius lacking a referenc
     price_min: 0,
   });
 });
+
+test('URL drops a radius that has no reference point (city cleared)', () => {
+  assert.equal(filtersToSearch({ ...DEFAULT_FILTERS, cityId: null, radiusKm: 20 }), '');
+  assert.equal(filtersToSearch({ ...DEFAULT_FILTERS, cityId: 3, radiusKm: 20 }), '?city_id=3&radius_km=20');
+});

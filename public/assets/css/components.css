@@ -47,7 +47,7 @@
   width: 100%;
   min-height: var(--tap);
   padding: 0 var(--s-3);
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--field-line);
   border-radius: var(--r-md);
   background: var(--surface);
   color: var(--ink);
@@ -93,7 +93,7 @@
   width: 100%;
   height: 56px;
   padding: 0 52px 0 48px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--field-line);
   border-radius: var(--r-pill);
   background: var(--surface);
   box-shadow: var(--shadow-2);
@@ -601,8 +601,11 @@
   background: var(--surface-2);
 }
 .facts { display: grid; gap: var(--s-3); margin: 0; }
-.fact { display: flex; gap: var(--s-3); align-items: flex-start; }
+.fact { position: relative; min-height: 40px; padding-left: calc(40px + var(--s-3)); }
 .fact__icon {
+  position: absolute;
+  left: 0;
+  top: 0;
   display: grid;
   place-items: center;
   flex: none;
@@ -625,7 +628,8 @@
 @keyframes shimmer { to { background-position: -200% 0; } }
 
 /* ---------- Listing form (new.html) ---------- */
-.page-form main { padding-block: var(--s-4) var(--s-7); }
+.page-form main { padding-block: var(--s-5) var(--s-7); }
+@media (min-width: 1024px) { .page-form main, .page-me main { padding-top: var(--s-6); } }
 .lform { display: grid; gap: var(--s-5); max-width: 640px; margin-inline: auto; }
 .lform__title { font-family: var(--font-display); font-size: var(--fs-2xl); line-height: 1.1; }
 .lform__lead { margin-top: var(--s-2); color: var(--ink-2); }
@@ -655,6 +659,7 @@ textarea.input { padding-block: var(--s-3); min-height: 140px; resize: vertical;
 .seg { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s-2); }
 .seg--4 { grid-template-columns: repeat(2, 1fr); }
 .cat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-2); }
+.opt__box > span::first-letter { text-transform: uppercase; } /* category names are stored lower-case */
 .cat-grid .opt__box { flex-direction: column; min-height: 76px; font-size: var(--fs-xs); line-height: 1.2; }
 @media (min-width: 560px) {
   .seg--4 { grid-template-columns: repeat(4, 1fr); }

@@ -244,6 +244,9 @@ body.sheet-open { overflow: hidden; }
 }
 .input[aria-invalid="true"] { border-color: var(--danger); }
 .auth-user { gap: var(--s-2); }
+.auth-user__name { display: inline-flex; align-items: center; gap: var(--s-2); color: var(--ink-2); font-size: var(--fs-sm); }
+.avatar--sm { width: 28px; height: 28px; font-size: 0.6875rem; }
+@media (max-width: 1023px) { .auth-user__label { display: none; } }
 .auth-user__logout { margin-left: var(--s-1); }
 @media (max-width: 479px) { .auth-user__name { display: none; } }
 
@@ -254,3 +257,30 @@ body.sheet-open { overflow: hidden; }
 @media (max-width: 479px) { .site-header .auth-user__logout { display: none; } }
 .me-head__row { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--s-3); }
 @media (min-width: 480px) { .me-head .me-logout { display: none; } }
+
+/* Auth pages: form card + "why join" panel (stacked on phones, side by side from 960 px) */
+.auth-layout { display: grid; gap: var(--s-5); max-width: 440px; margin-inline: auto; }
+.auth-layout .auth-card { width: 100%; max-width: none; }
+.auth-aside { padding: var(--s-2) var(--s-1); }
+.auth-aside__title { font-size: var(--fs-xl); max-width: 22ch; }
+.auth-aside__lead { margin-top: var(--s-2); color: var(--ink-2); max-width: 46ch; }
+.auth-perks { display: grid; gap: var(--s-4); margin: var(--s-5) 0 0; padding: 0; list-style: none; }
+.auth-perks li { display: flex; gap: var(--s-3); align-items: flex-start; color: var(--ink-2); }
+.auth-perks strong { color: var(--ink); }
+.auth-perks__icon {
+  display: grid; place-items: center; flex: none;
+  width: 40px; height: 40px;
+  border-radius: 12px 12px 12px 4px;
+  background: var(--brand-soft); color: var(--brand);
+}
+@media (min-width: 960px) {
+  .page-auth main { padding-block: var(--s-7) var(--s-8); }
+  .auth-layout {
+    max-width: 960px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+    gap: var(--s-7);
+    align-items: center;
+  }
+  .auth-aside { order: -1; padding: 0; }
+  .auth-aside__title { font-size: var(--fs-2xl); }
+}

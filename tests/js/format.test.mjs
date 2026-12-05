@@ -23,6 +23,15 @@ test('formats distances', () => {
   assert.equal(formatDistance(252.4), '252 km');
 });
 
+test('formats distances at unit boundaries and ignores missing values', () => {
+  assert.equal(formatDistance(0.996), '1,0 km'); // not "1000 m"
+  assert.equal(formatDistance(0.994), '990 m');
+  assert.equal(formatDistance(99.96), '100 km'); // not "100,0 km"
+  assert.equal(formatDistance(null), '');
+  assert.equal(formatDistance(undefined), '');
+  assert.equal(formatDistance(''), '');
+});
+
 test('formats relative time', () => {
   const now = new Date('2026-12-05T12:00:00Z');
   assert.equal(formatRelative('2026-12-05 10:00:00', now), '2 godz. temu');
