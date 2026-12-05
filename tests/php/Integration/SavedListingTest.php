@@ -94,6 +94,22 @@ final class SavedListingTest extends HttpServerTestCase
         $this->assertSame(1, $this->rows($id));
     }
 
+    public function testResaveKeepsOriginalCreatedAt(): void
+    {
+        [$id, $csrf] = $this->listingAndSaver();
+        $this->save($id, $csrf);
+        self::$pdo->exec("UPDATE saved_listings SET created_at = '2026-01-01 10:00:00' WHERE listing_id = $id");
+        $before = self::$pdo->query("SELECT created_at FROM saved_listings WHERE listing_id = $id")->fetchColumn();
+
+        [$s, $b] = $this->save($id, $csrf);
+        $this->assertSame(200, $s);
+        $this->assertSame(['listing_id' => $id, 'saved' => true], $b);
+        $after = self::$pdo->query("SELECT created_at FROM saved_listings WHERE listing_id = $id")->fetchColumn();
+        $this->assertSame('2026-01-01 10:00:00', $before);
+        $this->assertSame($before, $after);
+        $this->assertSame(1, $this->rows($id));
+    }
+
     public function testUnsaveRemovesAndIsIdempotent(): void
     {
         [$id, $csrf] = $this->listingAndSaver();
@@ -104,26 +120,33 @@ final class SavedListingTest extends HttpServerTestCase
         [, $b] = $this->call('GET', '/api/me/saved');
         $this->assertSame([], $b['items']);
 
-        [$s, $b] = $this->unsave($id, $csrf);
+        [$s] = $this->unsave($id, $csrf);
         $this->assertSame(200, $s);
         [$s, $b] = $this->unsave(99999999, $csrf);
         $this->assertSame(200, $s);
         $this->assertSame(['listing_id' => 99999999, 'saved' => false], $b);
     }
 
-    public function testGuestGets401(): void
+    public function testGuestListIs401(): void
+    {
+        file_put_contents($this->jar, '');
+        [$s, $b] = $this->call('GET', '/api/me/saved');
+        $this->assertSame(401, $s);
+        $this->assertSame('unauthenticated', $b['error']['code']);
+    }
+
+    public function testGuestMutationsAreRejectedByCentralCsrf(): void
     {
         [$id] = $this->listingAndSaver();
-        file_put_contents($this->jar, '');
-        [$s] = $this->call('GET', '/api/me/saved');
-        $this->assertSame(401, $s);
-        // Mutations by a guest: CSRF is verified centrally; with a valid token from a fresh session the handler answers 401.
+        // The central CSRF check in public/api/index.php runs before routing. Logging out drops the session's
+        // CSRF token, so the token sent here no longer matches and both PUT and DELETE get 403 csrf_failed
+        // (same convention as VoteTest::testLoggedOutVoteIsRejectedByCentralCsrfCheckWith403).
         $csrf = $this->signUp('guest@saved.test');
         $this->call('POST', '/api/auth/logout', null, ['X-CSRF-Token' => $csrf]);
         foreach (['PUT', 'DELETE'] as $m) {
             [$s, $b] = $this->call($m, "/api/listings/$id/save", null, ['X-CSRF-Token' => $csrf]);
-            $this->assertContains($s, [401, 403], $m);
-            $this->assertContains($b['error']['code'], ['unauthorized', 'csrf_failed', 'unauthenticated'], $m . json_encode($b));
+            $this->assertSame(403, $s, $m . json_encode($b));
+            $this->assertSame('csrf_failed', $b['error']['code'], $m . json_encode($b));
         }
     }
 
