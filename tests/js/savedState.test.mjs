@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { toggleSaved, saveLabel, saveVisibleLabel } from '../../public/assets/js/lib/savedState.js';
+import { toggleSaved, saveLabel, saveVisibleLabel, isExpired } from '../../public/assets/js/lib/savedState.js';
 
 test('toggleSaved: flips is_saved both ways', () => {
   assert.deepEqual(toggleSaved({ is_saved: false }), { is_saved: true });
@@ -25,4 +25,20 @@ test('saveLabel: exact copy', () => {
 test('saveVisibleLabel: Zapisz / Zapisane', () => {
   assert.equal(saveVisibleLabel(false), 'Zapisz');
   assert.equal(saveVisibleLabel(true), 'Zapisane');
+});
+
+test('isExpired: null/empty/invalid -> false', () => {
+  const today = new Date(2026, 11, 5, 12, 0);
+  assert.equal(isExpired(null, today), false);
+  assert.equal(isExpired(undefined, today), false);
+  assert.equal(isExpired('', today), false);
+  assert.equal(isExpired('abc', today), false);
+});
+
+test('isExpired: today false, yesterday true, tomorrow false (local day)', () => {
+  const today = new Date(2026, 11, 5, 23, 59);
+  assert.equal(isExpired('2026-12-05', today), false);
+  assert.equal(isExpired('2026-12-04', today), true);
+  assert.equal(isExpired('2026-12-06', today), false);
+  assert.equal(isExpired('2025-12-31', new Date(2026, 0, 1, 0, 0)), true);
 });

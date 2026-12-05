@@ -304,11 +304,11 @@ final class SavedListingTest extends HttpServerTestCase
 
     public function testIsSavedFlagInListAndDetail(): void
     {
-        $id = $this->createListing($this->signUp('owner@saved.test'));
+        $id = $this->createListing($this->signUp('owner@saved.test'), 'SV Flaga is_saved');
         $saver = $this->signUp('saver@saved.test');
         $this->save($id, $saver);
         $check = function (bool $expected) use ($id): void {
-            [, $list] = $this->call('GET', '/api/listings?per_page=100');
+            [, $list] = $this->call('GET', '/api/listings?sort=newest&q=' . rawurlencode('SV Flaga is_saved'));
             $item = $this->findItem($list['items'], $id);
             $this->assertNotNull($item);
             $this->assertSame($expected, $item['is_saved']);
@@ -321,5 +321,17 @@ final class SavedListingTest extends HttpServerTestCase
         $check(false);
         file_put_contents($this->jar, '');
         $check(false);
+    }
+
+    public function testIsSavedFalseForExpiredListing(): void
+    {
+        [$id, $saver] = $this->listingAndSaver();
+        $this->save($id, $saver);
+        [, $before] = $this->call('GET', "/api/listings/$id");
+        $this->assertTrue($before['is_saved']);
+        self::$pdo->exec("UPDATE listings SET available_to = CURDATE() - INTERVAL 1 DAY WHERE id = $id");
+        [$s, $detail] = $this->call('GET', "/api/listings/$id");
+        $this->assertSame(200, $s);
+        $this->assertFalse($detail['is_saved']);
     }
 }

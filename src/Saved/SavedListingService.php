@@ -20,21 +20,28 @@ final class SavedListingService
     public function save(int $userId, int $listingId): void
     {
         $pdo = $this->db();
-        $st = $pdo->prepare(
-            'SELECT user_id, status, (available_to IS NOT NULL AND available_to < CURDATE()) AS expired FROM listings WHERE id = ?'
-        );
-        $st->execute([$listingId]);
-        $listing = $st->fetch();
-        if ($listing === false) {
-            throw new ApiException(404, 'not_found', 'Nie znaleziono ogłoszenia.');
+        $pdo->beginTransaction();
+        try {
+            $st = $pdo->prepare(
+                'SELECT user_id, status, (available_to IS NOT NULL AND available_to < CURDATE()) AS expired FROM listings WHERE id = ? FOR UPDATE'
+            );
+            $st->execute([$listingId]);
+            $listing = $st->fetch();
+            if ($listing === false) {
+                throw new ApiException(404, 'not_found', 'Nie znaleziono ogłoszenia.');
+            }
+            if ((int) $listing['user_id'] === $userId) {
+                throw new ApiException(403, 'own_listing', 'Nie możesz zapisać własnego ogłoszenia.');
+            }
+            if ($listing['status'] !== 'active' || (int) $listing['expired'] === 1) {
+                throw new ApiException(409, 'not_active', 'To ogłoszenie nie jest już aktywne.');
+            }
+            $pdo->prepare('INSERT IGNORE INTO saved_listings (user_id, listing_id) VALUES (?, ?)')->execute([$userId, $listingId]);
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            $pdo->rollBack();
+            throw $e;
         }
-        if ((int) $listing['user_id'] === $userId) {
-            throw new ApiException(403, 'own_listing', 'Nie możesz zapisać własnego ogłoszenia.');
-        }
-        if ($listing['status'] !== 'active' || (int) $listing['expired'] === 1) {
-            throw new ApiException(409, 'not_active', 'To ogłoszenie nie jest już aktywne.');
-        }
-        $pdo->prepare('INSERT IGNORE INTO saved_listings (user_id, listing_id) VALUES (?, ?)')->execute([$userId, $listingId]);
     }
 
     public function unsave(int $userId, int $listingId): void

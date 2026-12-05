@@ -51,7 +51,7 @@ final class ListingRepository
             . 'l.available_to, l.upvotes, l.downvotes, l.score, l.created_at, l.updated_at, l.status, l.lat, l.lng, '
             . 'c.id AS category_id, c.name AS category_name, c.icon AS category_icon, '
             . 'ci.id AS city_id, ci.name AS city_name, u.display_name AS author_name, '
-            . 'COALESCE(v.value, 0) AS my_vote, (sv.listing_id IS NOT NULL) AS is_saved, t.user_id AS taker_id, t.message AS take_message, t.created_at AS taken_at, '
+            . 'COALESCE(v.value, 0) AS my_vote, (sv.listing_id IS NOT NULL AND (l.available_to IS NULL OR l.available_to >= CURDATE())) AS is_saved, t.user_id AS taker_id, t.message AS take_message, t.created_at AS taken_at, '
             . 'tu.display_name AS taker_name, tu.email AS taker_email, u.email AS author_email '
             . 'FROM listings l '
             . 'JOIN categories c ON c.id = l.category_id '

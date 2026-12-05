@@ -1,7 +1,7 @@
 // Bookmark toggle ("Zapisz ogłoszenie"). Optimistic update via toggleSaved(), rollback + toast on API error.
 import { apiSend } from '../lib/api.js';
 import { h } from '../lib/dom.js';
-import { toggleSaved, saveLabel, saveVisibleLabel } from '../lib/savedState.js';
+import { toggleSaved, saveLabel, saveVisibleLabel, isExpired } from '../lib/savedState.js';
 import { hasSession, goToLogin, isAuthError } from '../lib/auth.js';
 import { icon } from './icons.js';
 import { toast } from './toast.js';
@@ -11,11 +11,12 @@ import { toast } from './toast.js';
  * @param opts.size 'sm' (cards, icon only) | 'lg' (listing page, icon + visible label)
  * @param opts.onChange(item) called after a server-confirmed change (item.is_saved updated)
  * @param opts.onGone(item) the listing is no longer active (409 not_active / 404) – the caller removes or reloads it
- * @returns the button, or null for the viewer's own listing or a listing that is not active
+ * @returns the button, or null for the viewer's own listing or a listing that is not active / expired
  */
 export function saveButton(item, { size = 'sm', onChange, onGone } = {}) {
   if (item.is_mine) return null;
   if (item.status !== undefined && item.status !== 'active') return null;
+  if (isExpired(item.available_to)) return null; // the server refuses expired listings (409) and the Saved tab drops them
   let state = { is_saved: Boolean(item.is_saved) };
   let busy = false;
 

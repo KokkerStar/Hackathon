@@ -60,7 +60,7 @@ npm install && npm run test:js                             # testy JS (node --te
 npm run test:e2e                                           # E2E w Playwright, telefon 390x844, własna baza swapit_e2e
 ```
 
-Ostatni wynik: PHPUnit 219 testów OK, JS 63/63, E2E 8/8 (w tym `swapcoins.spec.mjs` i `saved.spec.mjs`).
+Ostatni wynik: PHPUnit 220 testów OK, JS 65/65, E2E 8/8 (w tym `swapcoins.spec.mjs` i `saved.spec.mjs`).
 
 ## Struktura
 

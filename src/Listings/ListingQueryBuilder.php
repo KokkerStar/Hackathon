@@ -80,7 +80,7 @@ final class ListingQueryBuilder
             . 'l.available_to, l.upvotes, l.downvotes, l.score, l.created_at, l.status, '
             . 'c.id AS category_id, c.name AS category_name, c.icon AS category_icon, '
             . 'ci.id AS city_id, ci.name AS city_name, u.display_name AS author_name, '
-            . 'COALESCE(v.value, 0) AS my_vote, (sv.listing_id IS NOT NULL) AS is_saved';
+            . 'COALESCE(v.value, 0) AS my_vote, (sv.listing_id IS NOT NULL AND (l.available_to IS NULL OR l.available_to >= CURDATE())) AS is_saved';
 
         if ($point !== null) {
             $select .= ', ' . $this->distanceExpr($point) . ' AS distance_km';
