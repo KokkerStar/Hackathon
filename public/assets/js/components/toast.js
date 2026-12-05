@@ -10,9 +10,10 @@ function ensureRegion() {
   return region;
 }
 
-/** toast('Skopiowano link', { type: 'success' | 'error' | 'info', timeout: 4000 }) */
-export function toast(message, { type = 'info', timeout = 4000 } = {}) {
+/** toast('Skopiowano link', { type: 'success' | 'error' | 'info', timeout: 4000, action: { label, href } }) */
+export function toast(message, { type = 'info', timeout = 4000, action = null } = {}) {
   const el = h('div', { class: `toast toast--${type}` }, h('span', { class: 'toast__text' }, message));
+  if (action) el.append(h('a', { class: 'toast__action', href: action.href }, action.label));
   const close = () => {
     el.classList.add('is-leaving');
     setTimeout(() => el.remove(), 200);

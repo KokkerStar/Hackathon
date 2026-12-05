@@ -246,3 +246,11 @@ body.sheet-open { overflow: hidden; }
 .auth-user { gap: var(--s-2); }
 .auth-user__logout { margin-left: var(--s-1); }
 @media (max-width: 479px) { .auth-user__name { display: none; } }
+
+/* ---------- "Moje" page ---------- */
+.page-me main { padding-block: var(--s-5) var(--s-7); }
+.auth-user__mine[aria-current="page"] { background: var(--brand-soft); color: var(--brand); border-color: transparent; }
+/* small phones: brand + Dodaj + Moje + Wyloguj do not fit – logout moves to the "Moje" page */
+@media (max-width: 479px) { .site-header .auth-user__logout { display: none; } }
+.me-head__row { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--s-3); }
+@media (min-width: 480px) { .me-head .me-logout { display: none; } }

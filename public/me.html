@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Moje – Podaj Dalej</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#1f5c43" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121815" media="(prefers-color-scheme: dark)">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,500..700,100&display=swap">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/layout.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <script type="module" src="assets/js/pages/me.js"></script>
+</head>
+<body class="page-me" data-requires-auth>
+  <a class="skip-link" href="#me-list">Przejdź do listy</a>
+  <header class="site-header" id="site-header">
+    <div class="site-header__inner container"><span class="brand"><span class="brand__name">Podaj <em>Dalej</em></span></span></div>
+  </header>
+
+  <main class="container container--narrow" id="main">
+    <header class="me-head">
+      <p class="hero__eyebrow">Twoja aktywność</p>
+      <div class="me-head__row">
+        <h1 class="me-head__title">Moje</h1>
+        <button type="button" id="me-logout" class="btn btn--ghost btn--sm me-logout" hidden>Wyloguj się</button>
+      </div>
+      <p class="me-head__lead" id="me-lead">Twoje ogłoszenia i to, co przejmujesz od sąsiadów – razem z kontaktem.</p>
+    </header>
+
+    <div class="me-tabs tabs" role="group" aria-label="Widok">
+      <button class="tab" type="button" data-tab="mine" aria-pressed="true">Moje ogłoszenia <span class="tab__count" data-count="mine"></span></button>
+      <button class="tab" type="button" data-tab="takeovers" aria-pressed="false">Przejęte przeze mnie <span class="tab__count" data-count="takeovers"></span></button>
+    </div>
+
+    <div class="seg-tabs" id="status-tabs" role="group" aria-label="Status ogłoszeń">
+      <button class="seg-tab" type="button" data-status="active" aria-pressed="true">Aktywne <span class="tab__count" data-count="active"></span></button>
+      <button class="seg-tab" type="button" data-status="taken" aria-pressed="false">Przejęte <span class="tab__count" data-count="taken"></span></button>
+      <button class="seg-tab" type="button" data-status="closed" aria-pressed="false">Zamknięte <span class="tab__count" data-count="closed"></span></button>
+    </div>
+
+    <div class="me-list" id="me-list" tabindex="-1" aria-busy="true">
+      <div class="card card--skeleton" aria-hidden="true"><div class="sk sk--badge"></div><div class="sk sk--title"></div><div class="sk sk--line sk--short"></div></div>
+      <div class="card card--skeleton" aria-hidden="true"><div class="sk sk--badge"></div><div class="sk sk--title"></div><div class="sk sk--line sk--short"></div></div>
+    </div>
+  </main>
+
+  <footer class="site-footer container">
+    <p>Podaj Dalej – nie marnuj czasu, umiejętności ani rzeczy. Pomagajmy sobie po sąsiedzku.</p>
+  </footer>
+</body>
+</html>

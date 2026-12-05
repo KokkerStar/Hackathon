@@ -33,3 +33,23 @@ export async function logout() {
     sessionStorage.removeItem('csrf');
   }
 }
+
+/** Cheap client-side hint: a CSRF token is only stored while a session exists (set by fetchMe / login). */
+export function hasSession() {
+  return Boolean(sessionStorage.getItem('csrf'));
+}
+
+/** login.html?next=<current page> */
+export function loginUrl() {
+  const here = location.pathname.split('/').pop() || 'index.html';
+  return `login.html?next=${encodeURIComponent(here + location.search)}`;
+}
+
+export function goToLogin() {
+  location.assign(loginUrl());
+}
+
+/** True when the API says there is no (valid) session: 401, or 403 csrf_failed for a request without one. */
+export function isAuthError(err) {
+  return err?.status === 401 || err?.code === 'csrf_failed';
+}

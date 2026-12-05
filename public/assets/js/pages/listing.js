@@ -3,9 +3,12 @@ import { apiGet, apiSend } from '../lib/api.js';
 import { h } from '../lib/dom.js';
 import { formatDateRange, formatRelative, parseApiDate } from '../lib/format.js';
 import { mountHeader } from '../components/header.js';
-import { typeBadge, categoryTag, priceTag, voteTally } from '../components/listingCard.js';
+import { typeBadge, categoryTag, priceTag } from '../components/listingCard.js';
 import { icon } from '../components/icons.js';
 import { toast } from '../components/toast.js';
+import { voteButtons } from '../components/voteButtons.js';
+import { takeButton, TAKEN_TOAST } from '../components/takeSheet.js';
+import { contactCard, initials } from '../components/contactCard.js';
 
 const root = document.getElementById('listing-root');
 const backLink = document.getElementById('back-link');
@@ -67,6 +70,7 @@ function render(item) {
         'header',
         { class: 'detail__head' },
         h('div', { class: 'detail__tags' }, typeBadge(item.type), categoryTag(item.category)),
+        statusBanner(item),
         h('h1', { class: 'detail__title' }, item.title),
         h(
           'p',
@@ -96,15 +100,46 @@ function render(item) {
             fact('pin', 'Miejsce', item.city?.name ?? ''),
             fact('calendar', 'Dostępność', when),
           ),
-          // Task 9 fills these: vote buttons and the take action ("Przejmuję" / "Pomogę").
-          h('div', { class: 'detail__votes', id: 'listing-votes', 'data-slot': 'votes' }, h('span', { class: 'detail__votes-label' }, 'Głosy sąsiadów'), voteTally(item)),
-          h('div', { class: 'detail__actions', id: 'listing-actions', 'data-slot': 'take' }),
+          h('div', { class: 'detail__votes', id: 'listing-votes', 'data-slot': 'votes' }, h('span', { class: 'detail__votes-label' }, 'Głosy sąsiadów'), voteButtons(item, { size: 'lg' })),
+          h('div', { class: 'detail__actions', id: 'listing-actions', 'data-slot': 'take' }, takeArea(item)),
           item.is_mine && item.status === 'active' ? ownerActions(item) : null,
           h('div', { class: 'detail__share' }, shareBtn),
         ),
       ),
     ),
   );
+}
+
+function statusBanner(item) {
+  if (item.status === 'taken') {
+    return h('p', { class: 'status-pill status-pill--taken' }, icon('check', { size: 16 }), h('span', {}, item.is_mine ? 'Przejęte – ogłoszenie zniknęło z tablicy' : 'Przejęte przez Ciebie'));
+  }
+  if (item.status === 'closed') return h('p', { class: 'status-pill status-pill--closed' }, icon('archive', { size: 16 }), h('span', {}, 'Ogłoszenie zamknięte'));
+  return null;
+}
+
+function takeArea(item) {
+  if (item.status === 'active') {
+    if (item.is_mine) return null;
+    return [
+      takeButton(item, {
+        block: true,
+        onTaken: () => {
+          toast(TAKEN_TOAST, { type: 'success', timeout: 6000, action: { label: 'Moje', href: 'me.html?tab=takeovers' } });
+          load();
+        },
+        onGone: () => load(),
+      }),
+      h('p', { class: 'detail__take-hint' }, 'Wymienicie się kontaktem, a ogłoszenie zniknie z tablicy.'),
+    ];
+  }
+  if (item.taken_by) {
+    return contactCard({ label: 'Przejął(a)', person: item.taken_by, message: item.message, messageLabel: 'Wiadomość od tej osoby', takenAt: item.taken_at });
+  }
+  if (item.status === 'taken' && item.author?.email) {
+    return contactCard({ label: 'Kontakt do autora', person: item.author, message: item.message, messageLabel: 'Twoja wiadomość', takenAt: item.taken_at });
+  }
+  return null;
 }
 
 function ownerActions(item) {
@@ -127,15 +162,6 @@ async function closeListing(item, btn) {
     toast(err?.message || 'Nie udało się zamknąć ogłoszenia.', { type: 'error' });
     btn.disabled = false;
   }
-}
-
-function initials(name = '') {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0].toUpperCase())
-    .join('');
 }
 
 async function share(item) {

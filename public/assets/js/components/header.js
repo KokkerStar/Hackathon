@@ -15,7 +15,17 @@ export function renderAuthSlot(slot, user = null) {
     h(
       'span',
       { class: 'auth-user' },
-      icon('user', { size: 18 }),
+      h(
+        'a',
+        {
+          class: 'btn btn--ghost btn--sm auth-user__mine',
+          href: 'me.html',
+          title: `Moje ogłoszenia i przejęcia – ${user.display_name}`,
+          'aria-current': /(^|\/)me\.html$/.test(location.pathname) ? 'page' : null,
+        },
+        icon('inbox', { size: 18 }),
+        h('span', {}, 'Moje'),
+      ),
       h('span', { class: 'auth-user__name' }, user.display_name),
       h(
         'button',
@@ -24,10 +34,15 @@ export function renderAuthSlot(slot, user = null) {
           type: 'button',
           onClick: async () => {
             await logout().catch(() => {});
+            if (document.body.dataset.requiresAuth !== undefined) {
+              location.assign('index.html');
+              return;
+            }
             renderAuthSlot(slot, null);
           },
         },
-        'Wyloguj',
+        icon('logout', { size: 18 }),
+        h('span', {}, 'Wyloguj'),
       ),
     ),
   );
@@ -54,6 +69,9 @@ export function mountHeader(root = document.getElementById('site-header')) {
     ),
   );
   renderAuthSlot(authSlot, null);
-  fetchMe().then((user) => user && renderAuthSlot(authSlot, user));
-  return { authSlot };
+  const user = fetchMe().then((u) => {
+    if (u) renderAuthSlot(authSlot, u);
+    return u;
+  });
+  return { authSlot, user };
 }

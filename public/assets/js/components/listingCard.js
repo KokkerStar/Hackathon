@@ -1,7 +1,9 @@
-// Board card for one listing. Slots: [data-slot="votes"] and [data-slot="take"] are filled in Task 9.
+// Board card for one listing: vote buttons in [data-slot="votes"], take action in [data-slot="take"].
 import { h } from '../lib/dom.js';
 import { formatPrice, formatDistance, formatRelative, formatDateRange } from '../lib/format.js';
 import { icon } from './icons.js';
+import { voteButtons } from './voteButtons.js';
+import { takeButton } from './takeSheet.js';
 
 export const TYPE_LABEL = { offer: 'Oferuję', need: 'Szukam' };
 const PRICE_ICON = { free: 'gift', exchange: 'swap', fixed: 'tag', negotiable: 'tag' };
@@ -23,7 +25,7 @@ export function priceTag(item, className = '') {
   );
 }
 
-/** Read-only vote tally; Task 9 replaces it with voteButtons(). */
+/** Read-only vote tally (used where voting is not possible). */
 export function voteTally(item) {
   return h(
     'span',
@@ -39,7 +41,8 @@ export function listingUrl(id) {
 
 /**
  * @param item listing from GET /api/listings
- * @param opts { onVote, onTake } – reserved for Task 9 (vote buttons / take action)
+ * @param opts.onVote(item)           server-confirmed vote (item carries new upvotes/downvotes/score/my_vote)
+ * @param opts.onTake(item, outcome)  outcome 'taken' (we took it) | 'gone' (someone was faster / it disappeared)
  */
 export function listingCard(item, { onVote, onTake } = {}) {
   const place = [item.city?.name, item.distance_km !== undefined ? formatDistance(item.distance_km) : null]
@@ -47,11 +50,14 @@ export function listingCard(item, { onVote, onTake } = {}) {
     .join(' · ');
   const when = formatDateRange(item.available_from, item.available_to);
 
-  const votes = h('div', { class: 'card__votes', 'data-slot': 'votes' }, voteTally(item));
-  const take = h('div', { class: 'card__take', 'data-slot': 'take' });
-  // Task 9: votes.replaceChildren(voteButtons(item, { onChange: onVote })); take action uses onTake.
-  void onVote;
-  void onTake;
+  const votes = h('div', { class: 'card__votes', 'data-slot': 'votes' }, voteButtons(item, { onChange: onVote }));
+  const take = h(
+    'div',
+    { class: 'card__take', 'data-slot': 'take' },
+    item.is_mine
+      ? h('span', { class: 'mine-badge' }, icon('user', { size: 14 }), h('span', {}, 'Twoje'))
+      : takeButton(item, { onTaken: () => onTake?.(item, 'taken'), onGone: () => onTake?.(item, 'gone') }),
+  );
 
   return h(
     'article',

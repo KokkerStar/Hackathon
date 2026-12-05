@@ -7,6 +7,10 @@ import { mountHeader } from '../components/header.js';
 import { listingCard, skeletonCard } from '../components/listingCard.js';
 import { filterPanel, PRICE_TYPE_LABEL } from '../components/filterPanel.js';
 import { icon } from '../components/icons.js';
+import { toast } from '../components/toast.js';
+import { TAKEN_TOAST } from '../components/takeSheet.js';
+import { reorderAfterVote } from '../lib/voteState.js';
+import { flip, removeWithFlip } from '../lib/flip.js';
 
 const PER_PAGE = 12;
 const SORT_LABEL = { popular: 'Popularne', newest: 'Najnowsze', distance: 'Najbliżej', price_asc: 'Cena rosnąco', price_desc: 'Cena malejąco' };
@@ -35,6 +39,8 @@ const state = {
   filters: filtersFromSearch(location.search),
   page: 0,
   total: null,
+  items: [], // listings currently on the board, in display order
+  sortApplied: null,
   loading: false,
   error: null,
   done: false,
@@ -92,6 +98,8 @@ function reload() {
   state.generation++;
   state.page = 0;
   state.total = null;
+  state.items = [];
+  state.sortApplied = null;
   state.done = false;
   state.error = null;
   els.end.hidden = true;
@@ -116,6 +124,7 @@ async function loadPage() {
     removeSkeletons();
     state.page = page;
     state.total = data.total;
+    state.sortApplied = data.sort_applied ?? state.filters.sort;
     renderItems(data.items, page === 1);
     state.done = page * PER_PAGE >= data.total || data.items.length === 0;
     renderCount();
@@ -162,11 +171,51 @@ function renderItems(items, first) {
     els.results.append(emptyState());
     return;
   }
-  items.forEach((item, i) => {
-    const card = listingCard(item);
-    card.style.setProperty('--i', String(Math.min(i, 8)));
-    els.results.append(card);
+  // Votes/takeovers shift offset pagination; skip anything already on the board.
+  const seen = new Set(state.items.map((i) => i.id));
+  items
+    .filter((item) => !seen.has(item.id))
+    .forEach((item, i) => {
+      state.items.push(item);
+      const card = listingCard(item, { onVote: onCardVote, onTake: onCardTake });
+      card.style.setProperty('--i', String(Math.min(i, 8)));
+      els.results.append(card);
+    });
+}
+
+const cardEl = (id) => els.results.querySelector(`.card[data-id="${CSS.escape(String(id))}"]`);
+
+function onCardVote(item) {
+  const next = reorderAfterVote(state.items, item, state.sortApplied);
+  if (next === state.items) return;
+  const moved = next.findIndex((i) => i.id === item.id) !== state.items.findIndex((i) => i.id === item.id);
+  state.items = next;
+  if (!moved) return;
+  const card = cardEl(item.id);
+  const focused = card?.contains(document.activeElement) ? document.activeElement : null;
+  flip(els.results, () => {
+    for (const it of next) {
+      const el = cardEl(it.id);
+      if (el) els.results.append(el);
+    }
+    // keep load-more retry / skeletons at the end
+    els.results.querySelectorAll('.load-more-error, .card--skeleton').forEach((el) => els.results.append(el));
   });
+  focused?.focus({ preventScroll: true });
+}
+
+async function onCardTake(item, outcome) {
+  if (outcome === 'taken') toast(TAKEN_TOAST, { type: 'success', timeout: 6000, action: { label: 'Moje', href: 'me.html?tab=takeovers' } });
+  state.items = state.items.filter((i) => i.id !== item.id);
+  if (state.total) state.total -= 1;
+  renderCount();
+  const card = cardEl(item.id);
+  if (card) {
+    const neighbour = [card.nextElementSibling, card.previousElementSibling].find((el) => el?.matches('.card:not(.card--skeleton)'));
+    await removeWithFlip(card);
+    if (!document.activeElement || document.activeElement === document.body) neighbour?.querySelector('.card__link')?.focus({ preventScroll: true });
+  }
+  if (state.items.length === 0 && state.done) els.results.replaceChildren(emptyState());
 }
 
 function emptyState() {
