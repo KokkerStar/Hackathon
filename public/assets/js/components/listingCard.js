@@ -4,6 +4,7 @@ import { formatPrice, formatDistance, formatRelative, formatDateRange } from '..
 import { icon } from './icons.js';
 import { voteButtons } from './voteButtons.js';
 import { takeButton } from './takeSheet.js';
+import { saveButton } from './saveButton.js';
 
 export const TYPE_LABEL = { offer: 'Oferuję', need: 'Szukam' };
 const PRICE_ICON = { free: 'gift', exchange: 'swap', fixed: 'tag', negotiable: 'tag' };
@@ -42,10 +43,11 @@ export function listingUrl(id) {
 /**
  * @param item listing from GET /api/listings
  * @param opts.onVote(item)           server-confirmed vote (item carries new upvotes/downvotes/score/my_vote)
+ * @param opts.onSaveChange(item)     server-confirmed save/unsave (item.is_saved updated)
  * @param opts.onTake(item, outcome)  outcome 'taken' (we took it) | 'gone' (someone was faster / it disappeared –
  *                                    also when a vote finds it no longer active)
  */
-export function listingCard(item, { onVote, onTake } = {}) {
+export function listingCard(item, { onVote, onTake, onSaveChange } = {}) {
   const place = [item.city?.name, item.distance_km !== undefined ? formatDistance(item.distance_km) : null]
     .filter(Boolean)
     .join(' · ');
@@ -60,10 +62,17 @@ export function listingCard(item, { onVote, onTake } = {}) {
       : takeButton(item, { onTaken: () => onTake?.(item, 'taken'), onGone: () => onTake?.(item, 'gone') }),
   );
 
+  const save = saveButton(item, { size: 'sm', onChange: onSaveChange });
+
   return h(
     'article',
     { class: `card card--${item.type}`, dataset: { id: item.id } },
-    h('div', { class: 'card__top' }, typeBadge(item.type), categoryTag(item.category)),
+    h(
+      'div',
+      { class: 'card__top' },
+      h('div', { class: 'card__tags' }, typeBadge(item.type), categoryTag(item.category)),
+      save ? h('div', { class: 'card__save', 'data-slot': 'save' }, save) : null,
+    ),
     h('h3', { class: 'card__title' }, h('a', { href: listingUrl(item.id), class: 'card__link' }, item.title)),
     item.description_excerpt ? h('p', { class: 'card__excerpt' }, item.description_excerpt) : null,
     h(
