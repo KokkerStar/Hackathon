@@ -12,10 +12,22 @@ import {
 test('formats prices', () => {
   assert.equal(formatPrice({ price_type: 'fixed', price_amount: 520 }), '520 SC');
   assert.equal(formatPrice({ price_type: 'free', price_amount: null }), 'Za darmo');
-  assert.equal(formatPrice({ price_type: 'exchange', price_amount: null }), 'Wymiana');
-  assert.equal(formatPrice({ price_type: 'negotiable', price_amount: null }), 'Do negocjacji');
-  assert.equal(formatPrice({ price_type: 'negotiable', price_amount: 520 }), 'ok. 520 SC · do negocjacji');
+  assert.equal(formatPrice({ price_type: 'free', price_amount: 50 }), 'Za darmo');
+  assert.equal(formatPrice({ price_type: 'fixed', price_amount: 0 }), '0 SC');
   assert.equal(formatPrice({ price_type: 'fixed', price_amount: 1300 }), '1\u00a0300 SC');
+});
+
+test('formatPrice: legacy or unknown types never crash – amount if present, otherwise "—"', () => {
+  assert.equal(formatPrice({ price_type: 'negotiable', price_amount: 520 }), '520 SC');
+  assert.equal(formatPrice({ price_type: 'negotiable', price_amount: null }), '—');
+  assert.equal(formatPrice({ price_type: 'exchange', price_amount: null }), '—');
+  assert.equal(formatPrice({ price_type: 'fixed', price_amount: null }), '—');
+  assert.equal(formatPrice({ price_type: undefined, price_amount: '' }), '—');
+  assert.equal(formatPrice({}), '—');
+  assert.equal(formatPrice(), '—');
+  for (const t of ['exchange', 'negotiable']) {
+    assert.ok(!/wymian|negocj/i.test(formatPrice({ price_type: t, price_amount: null })), t);
+  }
 });
 
 test('formats distances', () => {

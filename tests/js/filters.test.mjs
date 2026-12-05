@@ -32,15 +32,38 @@ test('keeps a fixed parameter order regardless of input order', () => {
 });
 
 test('encodes text values but keeps list commas literal', () => {
-  const f = { ...DEFAULT_FILTERS, q: 'Źdźbło & co', priceTypes: ['free', 'exchange'] };
+  const f = { ...DEFAULT_FILTERS, q: 'Źdźbło & co', priceTypes: ['free', 'fixed'] };
   const s = filtersToSearch(f);
-  assert.equal(s, '?q=' + encodeURIComponent('Źdźbło & co') + '&price_type=free,exchange');
+  assert.equal(s, '?q=' + encodeURIComponent('Źdźbło & co') + '&price_type=free,fixed');
   assert.deepEqual(filtersFromSearch(s), f);
 });
 
 test('drops invalid values from the URL', () => {
   const f = filtersFromSearch('?type=hack&sort=password&category=1,x,4&price_type=free,gold&price_min=abc&available_from=2026-02-30');
   assert.deepEqual(f, { ...DEFAULT_FILTERS, categories: [1, 4], priceTypes: ['free'] });
+});
+
+test('price types: only free and fixed are known', async () => {
+  const { PRICE_TYPES } = await import('../../public/assets/js/lib/filters.js');
+  assert.deepEqual(PRICE_TYPES, ['free', 'fixed']);
+});
+
+test('silently drops legacy price types (exchange, negotiable) from old links', () => {
+  assert.deepEqual(filtersFromSearch('?price_type=free,exchange').priceTypes, ['free']);
+  assert.deepEqual(filtersFromSearch('?price_type=negotiable,fixed').priceTypes, ['fixed']);
+  const legacyOnly = filtersFromSearch('?sort=newest&price_type=exchange,negotiable');
+  assert.deepEqual(legacyOnly.priceTypes, []);
+  assert.equal(filtersToSearch(legacyOnly), '?sort=newest');
+  assert.equal(activeFilterCount(legacyOnly), 0);
+  assert.equal(toApiParams(filtersFromSearch('?price_type=free,exchange')).price_type, 'free');
+});
+
+test('never sends a legacy price type to the API, even if one reaches the state', () => {
+  const f = { ...DEFAULT_FILTERS, priceTypes: ['exchange', 'fixed', 'negotiable'] };
+  assert.equal(toApiParams(f).price_type, 'fixed');
+  assert.equal(filtersToSearch(f), '?price_type=fixed');
+  assert.equal(activeFilterCount({ ...DEFAULT_FILTERS, priceTypes: ['exchange'] }), 0);
+  assert.equal('price_type' in toApiParams({ ...DEFAULT_FILTERS, priceTypes: ['exchange'] }), false);
 });
 
 test('builds API params without defaults and without a radius lacking a reference point', () => {

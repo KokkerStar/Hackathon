@@ -104,8 +104,9 @@ test('paymentBreakdownPln: unknown balance', () => {
 
 test('isNonMonetary', () => {
   assert.equal(isNonMonetary({ price_type: 'free' }), true);
-  assert.equal(isNonMonetary({ price_type: 'exchange' }), true);
   assert.equal(isNonMonetary({ price_type: 'fixed' }), false);
+  // legacy types are not "free": the payment page falls back to its "no price" notice instead
+  assert.equal(isNonMonetary({ price_type: 'exchange' }), false);
   assert.equal(isNonMonetary({ price_type: 'negotiable' }), false);
   assert.equal(isNonMonetary(null), false);
 });

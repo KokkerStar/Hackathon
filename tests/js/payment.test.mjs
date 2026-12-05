@@ -11,14 +11,14 @@ test('paymentSummary: priced offer – the taker pays after completion', () => {
 });
 
 test('paymentSummary: priced need – the taker receives the amount', () => {
-  assert.equal(paymentSummary({ type: 'need', price_type: 'negotiable', price_amount: 520 }, 'taker'), 'Otrzymasz 520 SC po potwierdzeniu realizacji.');
+  assert.equal(paymentSummary({ type: 'need', price_type: 'fixed', price_amount: 520 }, 'taker'), 'Otrzymasz 520 SC po potwierdzeniu realizacji.');
 });
 
-test('paymentSummary: unpriced offer (free, exchange, negotiable without amount)', () => {
+test('paymentSummary: unpriced offer (free, or legacy data without a fixed price)', () => {
   for (const l of [
     { type: 'offer', price_type: 'free', price_amount: null },
-    { type: 'offer', price_type: 'exchange', price_amount: null },
-    { type: 'offer', price_type: 'negotiable', price_amount: null },
+    { type: 'offer', price_type: 'fixed', price_amount: null },
+    { type: 'offer', price_type: 'negotiable', price_amount: 520 },
   ]) {
     assert.equal(paymentSummary(l, 'taker'), NO_SC, l.price_type);
   }
@@ -26,15 +26,19 @@ test('paymentSummary: unpriced offer (free, exchange, negotiable without amount)
 
 test('paymentSummary: unpriced need – no SC moves', () => {
   assert.equal(paymentSummary({ type: 'need', price_type: 'free', price_amount: null }, 'taker'), NO_SC);
-  assert.equal(paymentSummary({ type: 'need', price_type: 'negotiable' }, 'taker'), NO_SC);
+  assert.equal(paymentSummary({ type: 'need', price_type: 'exchange' }, 'taker'), NO_SC);
 });
 
-test('isPriced: fixed, or negotiable with an amount', () => {
+test('isPriced: only fixed with an amount', () => {
   assert.equal(isPriced({ price_type: 'fixed', price_amount: 13 }), true);
-  assert.equal(isPriced({ price_type: 'negotiable', price_amount: 0 }), true);
-  assert.equal(isPriced({ price_type: 'negotiable', price_amount: null }), false);
+  assert.equal(isPriced({ price_type: 'fixed', price_amount: 0 }), true);
+  assert.equal(isPriced({ price_type: 'fixed', price_amount: null }), false);
   assert.equal(isPriced({ price_type: 'free', price_amount: null }), false);
+  assert.equal(isPriced({ price_type: 'free', price_amount: 20 }), false);
+  // legacy types never count as paid, even with an amount
+  assert.equal(isPriced({ price_type: 'negotiable', price_amount: 520 }), false);
   assert.equal(isPriced({ price_type: 'exchange', price_amount: 20 }), false);
+  assert.equal(isPriced(), false);
 });
 
 test('referralFromSearch: upper-cased trimmed ?ref= or empty', () => {
@@ -52,11 +56,11 @@ test('completionSummary: confirm-dialog body for the payer', () => {
     'Anna otrzyma 520 SC z Twojego portfela.',
   );
   assert.equal(
-    completionSummary({ type: 'need', price_type: 'negotiable', price_amount: 1300 }, ''),
+    completionSummary({ type: 'need', price_type: 'fixed', price_amount: 1300 }, ''),
     'Wykonawca otrzyma 1\u00a0300 SC z Twojego portfela.',
   );
   assert.equal(completionSummary({ type: 'offer', price_type: 'free', price_amount: null }, 'Anna'), NO_MOVE);
-  assert.equal(completionSummary({ type: 'need', price_type: 'negotiable', price_amount: null }), NO_MOVE);
+  assert.equal(completionSummary({ type: 'need', price_type: 'negotiable', price_amount: 1300 }), NO_MOVE);
 });
 
 test('needFundsWarning: priced need above the author balance warns, otherwise empty', async () => {
@@ -66,11 +70,11 @@ test('needFundsWarning: priced need above the author balance warns, otherwise em
     needFundsWarning({ type: 'need', price_type: 'fixed', price_amount: 1300 }, 190),
     `Masz 190 SC. Żeby zapłacić za pomoc, potrzebujesz 1${nb}300 SC w chwili, gdy ktoś podejmie zlecenie.`,
   );
-  assert.ok(needFundsWarning({ type: 'need', price_type: 'negotiable', price_amount: 200 }, 190));
+  assert.ok(needFundsWarning({ type: 'need', price_type: 'fixed', price_amount: 200 }, 190));
   assert.equal(needFundsWarning({ type: 'need', price_type: 'fixed', price_amount: 190 }, 190), '');
   assert.equal(needFundsWarning({ type: 'offer', price_type: 'fixed', price_amount: 5000 }, 190), '');
   assert.equal(needFundsWarning({ type: 'need', price_type: 'free', price_amount: 5000 }, 190), '');
-  assert.equal(needFundsWarning({ type: 'need', price_type: 'negotiable', price_amount: null }, 190), '');
+  assert.equal(needFundsWarning({ type: 'need', price_type: 'negotiable', price_amount: 200 }, 190), '');
   assert.equal(needFundsWarning({ type: 'need', price_type: 'fixed', price_amount: 5000 }, null), '');
 });
 

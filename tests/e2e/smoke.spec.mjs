@@ -175,9 +175,26 @@ test('polish: installable, local fonts, network-error retry, stale vote, focus a
   // Logged-in edge cases: a vote on a listing that is no longer active removes its card,
   // and after "Przejmuję" on the listing page focus moves to the new contact card.
   await register(page, { email: `c-${run}@e2e.test`, name: `Cezary E2E ${run.slice(-4)}` });
-  await page.goto('index.html?sort=newest&type=offer&price_type=free,exchange'); // no payment needed for a fresh 100 SC account
+  // Both price types together: the URL is kept as is and the board lists cards.
+  await page.goto('index.html?sort=newest&price_type=free,fixed');
+  await expect(page.locator('#results .card:not(.card--skeleton)').first()).toBeVisible();
+  await expect(page).toHaveURL(/\?sort=newest&price_type=free,fixed$/);
+
+  // An old link with a removed price type ("exchange") still works: the value is dropped from the URL and from
+  // the API request (the API would answer 422), and the board shows free offers – no payment needed for a
+  // fresh 100 SC account.
+  const apiQueries = [];
+  page.on('request', (req) => {
+    if (req.url().includes('/api/listings?')) apiQueries.push(new URL(req.url()).searchParams.get('price_type'));
+  });
+  await page.goto('index.html?sort=newest&type=offer&price_type=free,exchange');
   const first = page.locator('#results .card:not(.card--skeleton)').first();
   await expect(first).toBeVisible();
+  await expect(page).toHaveURL(/\?type=offer&price_type=free&sort=newest$/);
+  await expect(page.locator('#chips')).toContainText('Za darmo');
+  expect(apiQueries.length).toBeGreaterThan(0);
+  expect(apiQueries.every((v) => v === 'free')).toBe(true);
+  await expect(page.locator('#results .card:not(.card--skeleton) .price').first()).toHaveText('Za darmo');
   const staleId = await first.getAttribute('data-id');
   const status = await page.evaluate(async (id) => {
     const res = await fetch(`api/listings/${id}/take`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': sessionStorage.getItem('csrf') }, body: '{}' });

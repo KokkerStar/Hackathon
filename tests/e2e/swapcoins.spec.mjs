@@ -239,7 +239,14 @@ test('priced need: the form warns the author, a take is refused while the author
   await register(page, poor); // 100 SC
   await page.goto('new.html');
   await page.locator('label.opt', { hasText: 'Szukam' }).click();
-  await page.locator('label.opt', { hasText: 'Kwota' }).click();
+  // Only two price types: "Za darmo" (default for a new listing) and "Stała cena".
+  const priceOptions = page.locator('#price_type-group input[name="price_type"]');
+  await expect(priceOptions).toHaveCount(2);
+  expect(await priceOptions.evaluateAll((els) => els.map((e) => e.value))).toEqual(['free', 'fixed']);
+  await expect(page.locator('#price_type-group')).toHaveText(/^\s*Za darmo\s*Stała cena\s*$/);
+  await expect(page.getByRole('radio', { name: 'Za darmo' })).toBeChecked();
+  await expect(page.locator('#amount-field')).toBeHidden();
+  await page.locator('label.opt', { hasText: 'Stała cena' }).click();
   await page.getByLabel('Kwota (SC)').fill('5000');
   const warn = page.locator('#need-funds-warning');
   await expect(warn).toHaveAttribute('aria-live', 'polite');

@@ -1,6 +1,6 @@
 // Payment simulation with the Swap it commission on a 390×844 phone: guest redirect keeps the amount, entry from a priced
 // listing, every commission tier (typed in SC and in PLN), PLN | SC unit switch, invalid input, insufficient funds,
-// free / exchange listings without payment, simulation that charges nothing, details and wallet link.
+// free listings without payment (the removed "exchange" type is refused by the API), legacy data without a price, simulation that charges nothing, details and wallet link.
 // Amounts are shown in PLN (1 PLN = 13 SC) with SC as the secondary value; expected PLN values below were computed
 // with public/assets/js/lib/money.js (formatScAsPln / parsePlnToSc) and are written out as literals on purpose.
 // Run: npx playwright test tests/e2e/payment.spec.mjs --trace off (own DB swapit_e2e, see playwright.config.mjs)
@@ -14,7 +14,6 @@ const buyer = user('pa2', 'Kupujący');
 const TITLE = `Wycena remontu ${run}`;
 let listingId;
 let freeId;
-let exchangeId;
 
 test.describe.configure({ mode: 'serial' });
 
@@ -80,8 +79,9 @@ test('guest is sent to login and returns to the payment page with the amount kep
   listingId = id;
   freeId = await createListing(page, { title: `Oddam za darmo ${run}`, price_type: 'free' });
   expect(freeId).toEqual(expect.any(Number));
-  exchangeId = await createListing(page, { title: `Wymienię się ${run}`, price_type: 'exchange' });
-  expect(exchangeId).toEqual(expect.any(Number));
+  // The removed price types can no longer be created.
+  expect(await createListing(page, { title: `Wymienię się ${run}`, price_type: 'exchange' })).toBe('status 422');
+  expect(await createListing(page, { title: `Do dogadania ${run}`, price_type: 'negotiable', price_amount: 100 })).toBe('status 422');
   await logout(page);
 
   await page.goto('payment.html?amount=100');
@@ -312,30 +312,45 @@ test('simulation with enough funds shows a receipt and charges nothing', async (
   await expect(amountInput(page)).toBeFocused();
 });
 
-for (const [kind, what, getId] of [['free', 'za darmo', () => freeId], ['exchange', 'na wymianę', () => exchangeId]]) {
-  test(`${kind} listing shows "Bez płatności": 0,00 PLN, no fee, nothing to simulate`, async ({ page }) => {
-    await login(page, buyer, 'index.html');
-    await openPayment(page, `?listing=${getId()}`);
-    await expect(page.locator('#pay-context')).toBeVisible();
-    const notice = page.locator('#pay-listing-notice');
-    await expect(notice).toBeVisible();
-    await expect(notice).toContainText(`To ogłoszenie jest ${what} – nie ma płatności ani prowizji.`);
-    await expectMoney(page, 'pay-amount', '0,00', 0);
-    await expect(page.locator('#pay-fee')).toHaveText('nie dotyczy');
-    await expect(page.locator('#pay-fee-sc')).toBeHidden();
-    await expect(page.locator('#pay-rate')).toHaveText('');
-    await expectMoney(page, 'pay-total', '0,00', 0);
-    await expectMoney(page, 'pay-balance-after', '7,69', 100);
-    await expect(amountInput(page)).toBeDisabled();
-    await expect(unitRadio(page, 'PLN')).toBeDisabled();
-    await expect(unitRadio(page, 'SC')).toBeDisabled();
-    await expect(page.getByRole('button', { name: 'Symuluj płatność' })).toBeDisabled();
-    await expect(page.locator('#pay-submit-note')).toContainText('nie wymaga płatności');
-    await expect(activeRows(page)).toHaveCount(0);
-    await expect(page.locator('#pay-funds')).toBeHidden();
-    await expect(page.locator('#pay-back')).toHaveAttribute('href', `listing.html?id=${getId()}`);
-  });
-}
+test('free listing shows "Bez płatności": 0,00 PLN, no fee, nothing to simulate', async ({ page }) => {
+  await login(page, buyer, 'index.html');
+  await openPayment(page, `?listing=${freeId}`);
+  await expect(page.locator('#pay-context')).toBeVisible();
+  const notice = page.locator('#pay-listing-notice');
+  await expect(notice).toBeVisible();
+  await expect(notice).toContainText('To ogłoszenie jest za darmo – nie ma płatności ani prowizji.');
+  await expect(page.locator('#pay-context')).toContainText('za darmo');
+  await expect(page.locator('#pay-context')).not.toContainText(/wymian|negocj/i);
+  await expectMoney(page, 'pay-amount', '0,00', 0);
+  await expect(page.locator('#pay-fee')).toHaveText('nie dotyczy');
+  await expect(page.locator('#pay-fee-sc')).toBeHidden();
+  await expect(page.locator('#pay-rate')).toHaveText('');
+  await expectMoney(page, 'pay-total', '0,00', 0);
+  await expectMoney(page, 'pay-balance-after', '7,69', 100);
+  await expect(amountInput(page)).toBeDisabled();
+  await expect(unitRadio(page, 'PLN')).toBeDisabled();
+  await expect(unitRadio(page, 'SC')).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Symuluj płatność' })).toBeDisabled();
+  await expect(page.locator('#pay-submit-note')).toContainText('nie wymaga płatności');
+  await expect(activeRows(page)).toHaveCount(0);
+  await expect(page.locator('#pay-funds')).toBeHidden();
+  await expect(page.locator('#pay-back')).toHaveAttribute('href', `listing.html?id=${freeId}`);
+});
+
+test('legacy listing without a fixed price (old data) shows the "no price" notice and lets you type an amount', async ({ page }) => {
+  await login(page, buyer, 'index.html');
+  // Old rows (negotiable without an amount) cannot be created any more – serve one from a mocked API response.
+  await page.route('**/api/listings/987654', (route) =>
+    route.fulfill({ json: { id: 987654, type: 'offer', title: 'Stare ogłoszenie', price_type: 'negotiable', price_amount: null, is_mine: false, author: { display_name: 'Ktoś' } } }),
+  );
+  await openPayment(page, '?listing=987654');
+  const notice = page.locator('#pay-listing-notice');
+  await expect(notice).toHaveText('To ogłoszenie nie ma podanej ceny. Wpisz uzgodnioną kwotę, żeby policzyć prowizję.');
+  await expect(page.locator('#pay-context')).toBeHidden();
+  await expect(amountInput(page)).toBeEnabled();
+  await expect(amountInput(page)).toHaveValue('');
+  await expect(page.locator('#pay-back')).toHaveAttribute('href', 'listing.html?id=987654');
+});
 
 test('"Dowiedz się więcej o prowizjach" opens and explains that it is a simulation', async ({ page }) => {
   await login(page, buyer, 'index.html');
