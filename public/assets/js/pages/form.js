@@ -1,6 +1,6 @@
 // Add / edit listing: new.html (create) and new.html?id=123 (edit).
 import { apiGet, apiSend } from '../lib/api.js';
-import { fetchMe } from '../lib/auth.js';
+import { fetchMe, goToLogin, isAuthError } from '../lib/auth.js';
 import { h, prefersReducedMotion } from '../lib/dom.js';
 import { LIMITS, PRICE_TYPES, effectiveAmount, payloadAmount, validateListing } from '../lib/listingForm.js';
 import { mountHeader } from '../components/header.js';
@@ -301,8 +301,8 @@ async function onSubmit(e) {
     else id = (await apiSend('POST', 'api/listings', body)).id;
     location.assign(`listing.html?id=${id}`);
   } catch (err) {
-    if (err.status === 401) {
-      location.assign(`login.html?next=${encodeURIComponent(location.pathname.split('/').pop() + location.search)}`);
+    if (isAuthError(err)) {
+      goToLogin();
       return;
     }
     const shown = err.status === 422 && showApiErrors(err.fields);

@@ -2,7 +2,7 @@
 import { apiGet, apiSend } from '../lib/api.js';
 import { h } from '../lib/dom.js';
 import { formatRelative, pluralPl } from '../lib/format.js';
-import { loginUrl, logout } from '../lib/auth.js';
+import { isAuthError, loginUrl, logout } from '../lib/auth.js';
 import { removeWithFlip } from '../lib/flip.js';
 import { mountHeader } from '../components/header.js';
 import { typeBadge, categoryTag, priceTag, voteTally, listingUrl } from '../components/listingCard.js';
@@ -73,7 +73,7 @@ async function load() {
     renderControls();
     renderList();
   } catch (err) {
-    if (err?.status === 401) {
+    if (isAuthError(err)) {
       location.replace(loginUrl());
       return;
     }

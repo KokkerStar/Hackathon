@@ -1,14 +1,13 @@
 // Site header: wordmark, "Dodaj ogłoszenie" and the auth slot (#auth-slot, wired in Task 5).
 import { h } from '../lib/dom.js';
 import { icon } from './icons.js';
-import { fetchMe, logout } from '../lib/auth.js';
+import { fetchMe, logout, loginUrl } from '../lib/auth.js';
 import { initials } from './contactCard.js';
 
 export function renderAuthSlot(slot, user = null) {
   if (!user) {
-    const next = encodeURIComponent(location.pathname.split('/').pop() + location.search);
     slot.replaceChildren(
-      h('a', { class: 'btn btn--ghost btn--sm', href: `login.html?next=${next}` }, icon('user', { size: 18 }), h('span', {}, 'Zaloguj się')),
+      h('a', { class: 'btn btn--ghost btn--sm', href: loginUrl() }, icon('user', { size: 18 }), h('span', {}, 'Zaloguj się')),
     );
     return;
   }

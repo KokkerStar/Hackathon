@@ -1,5 +1,6 @@
 // Listing detail page: listing.html?id=123
 import { apiGet, apiSend } from '../lib/api.js';
+import { goToLogin, isAuthError } from '../lib/auth.js';
 import { h, prefersReducedMotion } from '../lib/dom.js';
 import { formatDateRange, formatRelative, parseApiDate } from '../lib/format.js';
 import { mountHeader } from '../components/header.js';
@@ -167,6 +168,10 @@ async function closeListing(item, btn) {
     toast('Ogłoszenie zamknięte.', { type: 'success' });
     setTimeout(() => location.assign('index.html'), 600);
   } catch (err) {
+    if (isAuthError(err)) {
+      goToLogin();
+      return;
+    }
     toast(err?.message || 'Nie udało się zamknąć ogłoszenia.', { type: 'error' });
     btn.disabled = false;
   }
