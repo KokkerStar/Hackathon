@@ -36,6 +36,17 @@ function toNumber(raw, min, max) {
   return Number.isFinite(n) && n >= min && n <= max ? n : null;
 }
 
+export const SC_MAX = 1300000;
+
+/** Parse a Swapcoin amount: integers 0..SC_MAX only. '' -> null (no value), invalid -> undefined. */
+export function parseScInt(raw) {
+  const v = String(raw ?? '').trim();
+  if (v === '') return null;
+  if (!/^\d{1,7}$/.test(v)) return undefined;
+  const n = Number(v);
+  return n <= SC_MAX ? n : undefined;
+}
+
 function toInt(raw, min, max) {
   const n = toNumber(raw, min, max);
   return n !== null && Number.isInteger(n) ? n : null;
@@ -63,8 +74,8 @@ export function filtersFromSearch(search) {
   }
   f.radiusKm = toInt(get('radius_km'), 1, 200);
   f.priceTypes = [...new Set(list(get('price_type')).filter((t) => PRICE_TYPES.includes(t)))];
-  f.priceMin = toNumber(get('price_min'), 0, 1300000);
-  f.priceMax = toNumber(get('price_max'), 0, 1300000);
+  f.priceMin = parseScInt(get('price_min')) ?? null;
+  f.priceMax = parseScInt(get('price_max')) ?? null;
   f.availableFrom = isRealDate(get('available_from')) ? get('available_from') : '';
   f.availableTo = isRealDate(get('available_to')) ? get('available_to') : '';
   f.sort = SORTS.includes(get('sort')) ? get('sort') : 'popular';

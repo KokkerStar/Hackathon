@@ -6,6 +6,7 @@ import {
   filtersToSearch,
   activeFilterCount,
   toApiParams,
+  parseScInt,
 } from '../../public/assets/js/lib/filters.js';
 
 test('round-trips type, category list and sort through the URL', () => {
@@ -58,4 +59,22 @@ test('builds API params without defaults and without a radius lacking a referenc
 test('URL drops a radius that has no reference point (city cleared)', () => {
   assert.equal(filtersToSearch({ ...DEFAULT_FILTERS, cityId: null, radiusKm: 20 }), '');
   assert.equal(filtersToSearch({ ...DEFAULT_FILTERS, cityId: 3, radiusKm: 20 }), '?city_id=3&radius_km=20');
+});
+
+test('parseScInt accepts integers 0..1300000 only', () => {
+  assert.equal(parseScInt('150000'), 150000);
+  assert.equal(parseScInt('1300000'), 1300000);
+  assert.equal(parseScInt('0'), 0);
+  assert.equal(parseScInt('1300001'), undefined);
+  assert.equal(parseScInt('12,5'), undefined);
+  assert.equal(parseScInt('12.5'), undefined);
+  assert.equal(parseScInt('-1'), undefined);
+  assert.equal(parseScInt(''), null);
+});
+
+test('price_min/price_max in URL: integers in full SC range only', () => {
+  const f = filtersFromSearch('?price_min=150000&price_max=12.5');
+  assert.equal(f.priceMin, 150000);
+  assert.equal(f.priceMax, null);
+  assert.equal(filtersFromSearch('?price_max=1300001').priceMax, null);
 });
