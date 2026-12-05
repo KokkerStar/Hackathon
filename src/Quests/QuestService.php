@@ -133,7 +133,7 @@ final class QuestService
             'weekly_votes' => 'SELECT COUNT(*) FROM votes WHERE user_id = ? AND YEARWEEK(created_at, 3) = YEARWEEK(NOW(), 3)',
             'weekly_completion' => "SELECT COUNT(*) FROM takeovers t JOIN listings l ON l.id = t.listing_id
                 WHERE t.completed_at IS NOT NULL AND YEARWEEK(t.completed_at, 3) = YEARWEEK(NOW(), 3)
-                AND ((l.type = 'offer' AND t.user_id = ?) OR (l.type = 'need' AND l.user_id = ?))",
+                AND ((l.type = 'offer' AND l.user_id = ?) OR (l.type = 'need' AND t.user_id = ?))",
             'profile_complete' => 'SELECT COUNT(*) FROM users WHERE id = ? AND city_id IS NOT NULL AND CHAR_LENGTH(TRIM(COALESCE(bio, \'\'))) >= 20',
         };
         $st = $this->pdo->prepare($sql);

@@ -163,8 +163,8 @@ final class QuestTest extends HttpServerTestCase
         $other = self::$pdo->prepare("INSERT INTO users (email, password_hash, display_name) VALUES ('o@quest.test', 'x', 'Inny')");
         $other->execute();
         $oid = (int) self::$pdo->lastInsertId();
-        // a need authored by me, taken by other and completed this week -> I am provider
-        $ins = self::$pdo->prepare("INSERT INTO listings (user_id, type, category_id, title, description, price_type, city_id, lat, lng) VALUES (?, 'need', 1, 'QT potrzeba', 'Opis potrzeby do testu.', 'free', 1, 52.0, 21.0)");
+        // an offer authored by me (provider), taken by other (payer) and completed this week
+        $ins = self::$pdo->prepare("INSERT INTO listings (user_id, type, category_id, title, description, price_type, city_id, lat, lng) VALUES (?, 'offer', 1, 'QT oferta', 'Opis oferty do testu.', 'free', 1, 52.0, 21.0)");
         $ins->execute([$this->uid]);
         $lid = (int) self::$pdo->lastInsertId();
         self::$pdo->exec("INSERT INTO takeovers (listing_id, user_id, message, completed_at) VALUES ($lid, $oid, 'm', NOW())");
@@ -173,6 +173,38 @@ final class QuestTest extends HttpServerTestCase
         $this->assertTrue($q['claimable']);
         self::$pdo->exec("UPDATE takeovers SET completed_at = NOW() - INTERVAL 8 DAY WHERE listing_id = $lid");
         $this->assertSame(0, $this->items()['weekly_completion']['progress']);
+    }
+
+    public function testCompletionCountsTakerOfNeedAsProvider(): void
+    {
+        $other = self::$pdo->prepare("INSERT INTO users (email, password_hash, display_name) VALUES ('o@quest.test', 'x', 'Inny')");
+        $other->execute();
+        $oid = (int) self::$pdo->lastInsertId();
+        // a need authored by other (payer), taken by me (provider)
+        $ins = self::$pdo->prepare("INSERT INTO listings (user_id, type, category_id, title, description, price_type, city_id, lat, lng) VALUES (?, 'need', 1, 'QT potrzeba', 'Opis potrzeby do testu.', 'free', 1, 52.0, 21.0)");
+        $ins->execute([$oid]);
+        $lid = (int) self::$pdo->lastInsertId();
+        self::$pdo->exec("INSERT INTO takeovers (listing_id, user_id, message, completed_at) VALUES ($lid, {$this->uid}, 'm', NOW())");
+        $this->assertSame(1, $this->items()['weekly_completion']['progress']);
+    }
+
+    public function testCompletionDoesNotCountPayer(): void
+    {
+        $other = self::$pdo->prepare("INSERT INTO users (email, password_hash, display_name) VALUES ('o@quest.test', 'x', 'Inny')");
+        $other->execute();
+        $oid = (int) self::$pdo->lastInsertId();
+        // my need taken by other -> I am payer
+        $ins = self::$pdo->prepare("INSERT INTO listings (user_id, type, category_id, title, description, price_type, city_id, lat, lng) VALUES (?, ?, 1, 'QT płatnik', 'Opis ogłoszenia do testu.', 'free', 1, 52.0, 21.0)");
+        $ins->execute([$this->uid, 'need']);
+        $lid = (int) self::$pdo->lastInsertId();
+        self::$pdo->exec("INSERT INTO takeovers (listing_id, user_id, message, completed_at) VALUES ($lid, $oid, 'm', NOW())");
+        // other's offer taken by me -> I am payer
+        $ins->execute([$oid, 'offer']);
+        $lid2 = (int) self::$pdo->lastInsertId();
+        self::$pdo->exec("INSERT INTO takeovers (listing_id, user_id, message, completed_at) VALUES ($lid2, {$this->uid}, 'm', NOW())");
+        $q = $this->items()['weekly_completion'];
+        $this->assertSame(0, $q['progress']);
+        $this->assertFalse($q['claimable']);
     }
 
     public function testUnknownQuest404(): void
