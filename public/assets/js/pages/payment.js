@@ -398,7 +398,8 @@ function renderCalc(b) {
       rounded ? [`${exact}`, h('span', { class: 'pay-calc__round' }, ` →${NBSP}`), h('strong', {}, formatSc(b.fee))] : h('strong', {}, formatSc(b.fee)),
       h('span', { class: 'pay-calc__pln' }, ` ≈${NBSP}`, h('strong', {}, formatScAsPln(b.fee))),
     ),
-    rounded ? h('span', { class: 'pay-calc__note' }, 'Prowizję zaokrąglamy do pełnych SC, potem przeliczamy na złote.') : null,
+    // Native replaceChildren() would render null as the text "null", so the optional note is spread in.
+    ...(rounded ? [h('span', { class: 'pay-calc__note' }, 'Prowizję zaokrąglamy do pełnych SC, potem przeliczamy na złote.')] : []),
   );
 }
 

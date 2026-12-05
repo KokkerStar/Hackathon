@@ -163,6 +163,7 @@ test('every commission tier gives the right fee, total and active row (amount ty
     await expectMoney(page, 'pay-total', totalPln, amount + fee);
     await expect(activeRows(page)).toHaveCount(1);
     await expect(page.locator('#commission-table tbody tr').nth(row)).toHaveAttribute('aria-current', 'true');
+    await expect(page.locator('#pay-calc')).not.toContainText('null'); // fees here need no rounding (no optional note)
     if (amount === 6000) {
       await expect(activeRows(page)).toContainText(/powyżej 384,62\sPLN/);
       await expect(page.locator('#pay-tier-live')).toContainText('0,5%');
@@ -259,6 +260,23 @@ test('invalid amounts are flagged and show dashes with no active row', async ({ 
   await amountInput(page).fill('100 000,00');
   await expect(amountInput(page)).not.toHaveAttribute('aria-invalid', 'true');
   await expect(page.locator('#pay-amount-sc')).toHaveText(sc(1300000));
+});
+
+test('the largest amount fits a 360 px phone: summary and tier table stay inside their cards', async ({ page }) => {
+  await login(page, buyer, 'index.html');
+  await page.setViewportSize({ width: 360, height: 780 });
+  await openPayment(page, '?amount=1300000');
+  await expectMoney(page, 'pay-total', '100 500,00', 1306500);
+  await expect(page.locator('#pay-calc')).not.toContainText('null');
+  const overflow = await page.evaluate(() =>
+    ['pay-form', 'pay-summary', 'pay-tiers'].map((id) => {
+      const el = document.getElementById(id);
+      const card = el.closest('.pay-card') ?? el;
+      return { id, over: card.scrollWidth - card.clientWidth };
+    }),
+  );
+  for (const { id, over } of overflow) expect(over, id).toBeLessThanOrEqual(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
 test('simulation with enough funds shows a receipt and charges nothing', async ({ page }) => {

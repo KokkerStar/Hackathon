@@ -1400,6 +1400,7 @@ textarea.input { padding-block: var(--s-3); min-height: 140px; resize: vertical;
 }
 .pay-summary__row {
   display: flex;
+  flex-wrap: wrap; /* long PLN amounts drop under the label on narrow phones instead of overflowing */
   align-items: baseline;
   justify-content: space-between;
   gap: var(--s-3);
@@ -1408,7 +1409,7 @@ textarea.input { padding-block: var(--s-3); min-height: 140px; resize: vertical;
 }
 .pay-summary__row:first-child { border-top: 0; }
 .pay-summary dt { color: var(--ink-2); font-size: var(--fs-sm); font-weight: 600; }
-.pay-summary dd { margin: 0; font-weight: 700; text-align: right; white-space: nowrap; }
+.pay-summary dd { margin: 0 0 0 auto; font-weight: 700; text-align: right; white-space: nowrap; }
 .pay-summary__rate { color: var(--ink-3); font-weight: 700; white-space: nowrap; }
 .pay-val { display: grid; justify-items: end; gap: 2px; }
 .pay-val__main { white-space: nowrap; }
@@ -1425,7 +1426,7 @@ textarea.input { padding-block: var(--s-3); min-height: 140px; resize: vertical;
 .pay-summary__row--total .pay-val__main {
   font-family: var(--font-display);
   font-variation-settings: "SOFT" 100;
-  font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.25rem);
+  font-size: clamp(1.5rem, 0.9rem + 3vw, 2.25rem);
   font-weight: 650;
   line-height: 1;
   letter-spacing: -0.01em;
@@ -1622,6 +1623,7 @@ textarea.input { padding-block: var(--s-3); min-height: 140px; resize: vertical;
 
 @media (max-width: 420px) {
   .pay-table__example .pay-table__sub { display: none; } /* SC is already under the range in the first column */
+  .pay-table__label { white-space: normal; } /* "307,77–384,62 PLN" may break after the dash */
   .pay-table thead th, .pay-table tbody td { padding-inline: 6px; }
   .pay-table thead th:first-child, .pay-table tbody th { padding-left: var(--s-4); padding-right: 6px; }
 }
