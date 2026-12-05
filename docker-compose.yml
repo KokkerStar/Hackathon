@@ -1,0 +1,41 @@
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: podaj
+      MYSQL_USER: podaj
+      MYSQL_PASSWORD: podaj
+      MYSQL_ROOT_PASSWORD: root
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_polish_ci
+    ports:
+      - "3306:3306"
+    volumes:
+      - dbdata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-upodaj", "-ppodaj"]
+      interval: 5s
+      retries: 20
+
+  web:
+    image: php:8.3-apache
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: podaj
+      DB_USER: podaj
+      DB_PASS: podaj
+      APACHE_DOCUMENT_ROOT: /var/www/html/public
+    ports:
+      - "8080:80"
+    volumes:
+      - .:/var/www/html
+    command: >
+      bash -c "docker-php-ext-install pdo_mysql &&
+      sed -ri 's#/var/www/html#/var/www/html/public#g' /etc/apache2/sites-available/*.conf &&
+      a2enmod rewrite && apache2-foreground"
+
+volumes:
+  dbdata:
