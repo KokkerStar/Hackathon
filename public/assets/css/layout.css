@@ -296,6 +296,18 @@ body.sheet-open { overflow: hidden; }
   .balance-chip { padding-inline: 10px 12px; }
   .balance-chip__unit { display: none; }
 }
+/* narrow phones: the brand mark alone (the link keeps its aria-label) so the header fits with normal padding */
+@media (max-width: 419px) {
+  .brand__name { display: none; }
+  .site-header__inner { gap: var(--s-2); }
+}
+@media (max-width: 339px) {
+  .site-header__actions, .auth-user { gap: 4px; }
+  .site-header__add { padding-inline: 10px; }
+  .site-header__add .icon { display: none; }
+  .balance-chip { gap: 4px; padding-inline: 8px 10px; }
+  .auth-user__mine { padding-inline: 10px; }
+}
 
 /* ---------- "Profil" page ---------- */
 .page-profile main { padding-block: var(--s-5) var(--s-7); }
