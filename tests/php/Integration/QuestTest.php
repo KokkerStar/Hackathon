@@ -57,13 +57,13 @@ final class QuestTest extends HttpServerTestCase
     public function testNewUserSeesFourQuestsWithZeroProgress(): void
     {
         [, $b] = $this->call('GET', '/api/me/quests');
-        $this->assertSame(['weekly_listing', 'weekly_completion', 'weekly_votes', 'profile_complete'], array_column($b['items'], 'key'));
+        $this->assertSame(['weekly_purchase', 'weekly_completion', 'weekly_votes', 'profile_complete'], array_column($b['items'], 'key'));
         $this->assertMatchesRegularExpression('/^\d{4}-W\d{2}$/', $b['period']['key']);
         $this->assertSame('Monday', (new \DateTimeImmutable($b['period']['starts_on']))->format('l'));
         $this->assertSame('Sunday', (new \DateTimeImmutable($b['period']['ends_on']))->format('l'));
         $first = $b['items'][0];
-        $this->assertSame('Wystaw 1 nowe ogłoszenie', $first['title']);
-        $this->assertSame('Dodaj ofertę lub prośbę o pomoc – liczy się każde nowe ogłoszenie.', $first['description']);
+        $this->assertSame('Skorzystaj z 1 oferty', $first['title']);
+        $this->assertSame('Zamów pomoc lub skorzystaj z oferty. Liczy się, gdy potwierdzisz realizację.', $first['description']);
         $this->assertSame([1, 0, 20, 'weekly', false, false], [$first['target'], $first['progress'], $first['reward'], $first['period'], $first['claimed'], $first['claimable']]);
         foreach ($b['items'] as $i) {
             $this->assertSame(0, $i['progress']);
@@ -75,42 +75,82 @@ final class QuestTest extends HttpServerTestCase
         $this->assertSame([1, 1, 3, 1], array_column($b['items'], 'target'));
     }
 
-    public function testListingCompletesWeeklyListingAndClaimPays20(): void
+    private function otherUser(): int
     {
-        $this->addListing();
-        $q = $this->items()['weekly_listing'];
+        self::$pdo->prepare("INSERT INTO users (email, password_hash, display_name) VALUES ('o@quest.test', 'x', 'Inny')")->execute();
+
+        return (int) self::$pdo->lastInsertId();
+    }
+
+    /** Completed takeover this week where $payer pays $provider (offer taken by payer). */
+    private function completedPurchase(int $payer, int $provider): int
+    {
+        $ins = self::$pdo->prepare("INSERT INTO listings (user_id, type, category_id, title, description, price_type, city_id, lat, lng) VALUES (?, 'offer', 1, 'QT zakup', 'Opis oferty do testu.', 'free', 1, 52.0, 21.0)");
+        $ins->execute([$provider]);
+        $lid = (int) self::$pdo->lastInsertId();
+        self::$pdo->exec("INSERT INTO takeovers (listing_id, user_id, message, completed_at) VALUES ($lid, $payer, 'm', NOW())");
+
+        return $lid;
+    }
+
+    public function testPurchaseCountsPayerOnlyAndClaimPays20(): void
+    {
+        $oid = $this->otherUser();
+        $this->completedPurchase($oid, $this->uid); // I am the provider
+        $this->assertSame(0, $this->items()['weekly_purchase']['progress']);
+        $this->completedPurchase($this->uid, $oid); // I am the payer
+        $q = $this->items()['weekly_purchase'];
+        $this->assertSame(1, $q['progress']);
         $this->assertTrue($q['claimable']);
-        [$s, $b] = $this->claim('weekly_listing');
+        [$s, $b] = $this->claim('weekly_purchase');
         $this->assertSame(200, $s, json_encode($b));
         $this->assertSame('quest_reward', $b['transaction']['kind']);
-        $this->assertSame('Zadanie: Wystaw 1 nowe ogłoszenie', $b['transaction']['description']);
+        $this->assertSame('Zadanie: Skorzystaj z 1 oferty', $b['transaction']['description']);
         $this->assertSame(20, $b['transaction']['amount']);
-        // 100 signup + 5 listing reward + 20
-        $this->assertSame(125, $b['balance']);
-        $q = $this->items()['weekly_listing'];
+        $this->assertSame(120, $b['balance']);
+        $q = $this->items()['weekly_purchase'];
         $this->assertTrue($q['claimed']);
         $this->assertFalse($q['claimable']);
     }
 
-    public function testListingFromPreviousWeekDoesNotCount(): void
+    public function testPurchaseCountsPayerOfNeed(): void
     {
-        $id = $this->addListing();
-        self::$pdo->exec("UPDATE listings SET created_at = NOW() - INTERVAL 8 DAY WHERE id = $id");
-        $this->assertSame(0, $this->items()['weekly_listing']['progress']);
+        $oid = $this->otherUser();
+        $ins = self::$pdo->prepare("INSERT INTO listings (user_id, type, category_id, title, description, price_type, city_id, lat, lng) VALUES (?, 'need', 1, 'QT potrzeba', 'Opis potrzeby do testu.', 'free', 1, 52.0, 21.0)");
+        $ins->execute([$this->uid]);
+        $lid = (int) self::$pdo->lastInsertId();
+        self::$pdo->exec("INSERT INTO takeovers (listing_id, user_id, message, completed_at) VALUES ($lid, $oid, 'm', NOW())");
+        $this->assertSame(1, $this->items()['weekly_purchase']['progress']);
+    }
+
+    public function testCreatingListingAdvancesNoQuest(): void
+    {
+        $this->addListing();
+        foreach (['weekly_purchase', 'weekly_completion', 'weekly_votes'] as $k) {
+            $this->assertSame(0, $this->items()[$k]['progress'], $k);
+        }
+        $this->assertArrayNotHasKey('weekly_listing', $this->items());
+    }
+
+    public function testPurchaseFromPreviousWeekDoesNotCount(): void
+    {
+        $lid = $this->completedPurchase($this->uid, $this->otherUser());
+        self::$pdo->exec("UPDATE takeovers SET completed_at = NOW() - INTERVAL 8 DAY WHERE listing_id = $lid");
+        $this->assertSame(0, $this->items()['weekly_purchase']['progress']);
     }
 
     public function testClaimIncomplete409(): void
     {
-        [$s, $b] = $this->claim('weekly_listing');
+        [$s, $b] = $this->claim('weekly_purchase');
         $this->assertSame(409, $s);
         $this->assertSame('quest_incomplete', $b['error']['code']);
     }
 
     public function testClaimTwiceRewardsOnce(): void
     {
-        $this->addListing();
-        [$s1] = $this->claim('weekly_listing');
-        [$s2, $b2] = $this->claim('weekly_listing');
+        $this->completedPurchase($this->uid, $this->otherUser());
+        [$s1] = $this->claim('weekly_purchase');
+        [$s2, $b2] = $this->claim('weekly_purchase');
         $this->assertSame(200, $s1);
         $this->assertSame(409, $s2);
         $this->assertSame('quest_claimed', $b2['error']['code']);

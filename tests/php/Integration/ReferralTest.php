@@ -59,6 +59,32 @@ final class ReferralTest extends HttpServerTestCase
         $this->assertSame(201, $s);
     }
 
+    private function login(string $name): string
+    {
+        file_put_contents($this->jar, '');
+        [$s, $b] = $this->call('POST', '/api/auth/login', ['email' => "$name@referral.test", 'password' => 'tajnehaslo1']);
+        $this->assertSame(200, $s);
+
+        return $b['csrf_token'];
+    }
+
+    /** $seller offers (free), $buyer takes and confirms: buyer pays, seller provides. */
+    private function deal(string $seller, string $buyer, string $title = 'RF Zlecenie'): void
+    {
+        $csrf = $this->login($seller);
+        [$s, $b] = $this->call('POST', '/api/listings', [
+            'type' => 'offer', 'category_id' => 1, 'title' => $title,
+            'description' => 'Opis ogłoszenia na potrzeby testów poleceń.', 'price_type' => 'free', 'city_id' => 1,
+        ], ['X-CSRF-Token' => $csrf]);
+        $this->assertSame(201, $s);
+        $lid = $b['id'];
+        $csrf = $this->login($buyer);
+        [$s] = $this->call('POST', "/api/listings/$lid/take", [], ['X-CSRF-Token' => $csrf]);
+        $this->assertSame(201, $s);
+        [$s] = $this->call('POST', "/api/listings/$lid/complete", [], ['X-CSRF-Token' => $csrf]);
+        $this->assertSame(200, $s);
+    }
+
     private function bonusCount(int $uid): int
     {
         return (int) self::$pdo->query("SELECT COUNT(*) FROM sc_transactions WHERE user_id = $uid AND kind = 'referral_bonus'")->fetchColumn();
@@ -121,27 +147,95 @@ final class ReferralTest extends HttpServerTestCase
         $this->assertSame(0, $w['referral']['rewarded']);
     }
 
-    public function testFirstListingPaysReferrerOnce(): void
+    private function referredPair(): array
+    {
+        [$rid] = $this->signUp('ref');
+        $code = $this->code();
+        $this->logout();
+        [$bid] = $this->signUp('friend', ['referral_code' => $code]);
+        $this->logout();
+        [$oid] = $this->signUp('other');
+        $this->logout();
+
+        return [$rid, $bid, $oid];
+    }
+
+    private function rewardedAt(int $uid): mixed
+    {
+        return self::$pdo->query("SELECT referral_rewarded_at FROM users WHERE id = $uid")->fetchColumn();
+    }
+
+    public function testFirstListingPaysNothing(): void
     {
         [$rid] = $this->signUp('ref');
         $code = $this->code();
         $this->logout();
         [$bid, $csrf] = $this->signUp('friend', ['referral_code' => $code]);
         $this->create($csrf, 'RF Pierwsze');
-        $this->assertSame(150, $this->balance($rid));
+        $this->assertSame(100, $this->balance($rid));
+        $this->assertSame(100, $this->balance($bid));
+        $this->assertSame(0, $this->bonusCount($rid));
+        $this->assertNull($this->rewardedAt($bid));
+    }
+
+    public function testFirstCompletionAsPayerPays150Once(): void
+    {
+        [$rid, $bid, $oid] = $this->referredPair();
+        $this->deal('other', 'friend', 'RF Pierwsze');
+        $this->assertSame(250, $this->balance($rid));
         $row = self::$pdo->query("SELECT * FROM sc_transactions WHERE user_id = $rid AND kind = 'referral_bonus'")->fetch();
-        $this->assertSame(50, (int) $row['amount']);
+        $this->assertSame(150, (int) $row['amount']);
         $this->assertSame('Polecenie: Friend dołącza do Swap it', $row['description']);
-        $this->assertNotNull(self::$pdo->query("SELECT referral_rewarded_at FROM users WHERE id = $bid")->fetchColumn());
-        $this->assertSame(105, $this->balance($bid));
-        $this->create($csrf, 'RF Drugie');
-        $this->assertSame(150, $this->balance($rid));
+        $this->assertNotNull($this->rewardedAt($bid));
+        $this->assertSame(100, $this->balance($bid));
+        $this->deal('other', 'friend', 'RF Drugie');
+        $this->assertSame(250, $this->balance($rid));
         $this->assertSame(1, $this->bonusCount($rid));
-        $this->logout();
-        $this->call('POST', '/api/auth/login', ['email' => 'ref@referral.test', 'password' => 'tajnehaslo1']);
+        $this->login('ref');
         [, $w] = $this->call('GET', '/api/me/wallet');
         $this->assertSame(1, $w['referral']['rewarded']);
         $this->assertSame('referral_bonus', $w['transactions'][0]['kind']);
+    }
+
+    public function testFirstCompletionAsProviderPays150(): void
+    {
+        [$rid, $bid] = $this->referredPair();
+        $this->deal('friend', 'other');
+        $this->assertSame(250, $this->balance($rid));
+        $this->assertSame(1, $this->bonusCount($rid));
+        $this->assertNotNull($this->rewardedAt($bid));
+    }
+
+    public function testBothSidesReferredPayBothReferrers(): void
+    {
+        [$r1] = $this->signUp('ref');
+        $c1 = $this->code();
+        $this->logout();
+        [$r2] = $this->signUp('refb');
+        $c2 = $this->code();
+        $this->logout();
+        [$f1] = $this->signUp('friend', ['referral_code' => $c1]);
+        $this->logout();
+        [$f2] = $this->signUp('friendb', ['referral_code' => $c2]);
+        $this->logout();
+        $this->deal('friend', 'friendb');
+        $this->assertSame(250, $this->balance($r1));
+        $this->assertSame(250, $this->balance($r2));
+        $this->assertNotNull($this->rewardedAt($f1));
+        $this->assertNotNull($this->rewardedAt($f2));
+    }
+
+    public function testCompletionWithReferrerPaysNothingAndKeepsPending(): void
+    {
+        [$rid, $bid] = $this->referredPair();
+        $this->deal('ref', 'friend', 'RF Z polecającym');
+        $this->assertSame(100, $this->balance($rid));
+        $this->assertSame(0, $this->bonusCount($rid));
+        $this->assertNull($this->rewardedAt($bid));
+        // a later deal with someone else still pays
+        $this->deal('other', 'friend', 'RF Z kimś innym');
+        $this->assertSame(250, $this->balance($rid));
+        $this->assertNotNull($this->rewardedAt($bid));
     }
 
     public function testCodeIsCaseInsensitive(): void
@@ -158,18 +252,15 @@ final class ReferralTest extends HttpServerTestCase
 
     public function testMonthlyCap(): void
     {
-        [$rid] = $this->signUp('ref');
-        $code = $this->code();
+        [$rid, $bid] = $this->referredPair();
         for ($i = 0; $i < 10; $i++) {
-            self::$pdo->exec("INSERT INTO sc_transactions (user_id, amount, balance_after, kind, description) VALUES ($rid, 50, " . (150 + 50 * $i) . ", 'referral_bonus', 'seed')");
+            self::$pdo->exec("INSERT INTO sc_transactions (user_id, amount, balance_after, kind, description) VALUES ($rid, 150, " . (250 + 150 * $i) . ", 'referral_bonus', 'seed')");
         }
-        self::$pdo->exec('UPDATE users SET sc_balance = 600 WHERE id = ' . $rid);
-        $this->logout();
-        [$bid, $csrf] = $this->signUp('friend', ['referral_code' => $code]);
-        $this->create($csrf, 'RF Pierwsze');
-        $this->assertSame(600, $this->balance($rid));
+        self::$pdo->exec('UPDATE users SET sc_balance = 1600 WHERE id = ' . $rid);
+        $this->deal('other', 'friend', 'RF Pierwsze');
+        $this->assertSame(1600, $this->balance($rid));
         $this->assertSame(10, $this->bonusCount($rid));
-        $this->assertNotNull(self::$pdo->query("SELECT referral_rewarded_at FROM users WHERE id = $bid")->fetchColumn());
+        $this->assertNotNull($this->rewardedAt($bid));
     }
 
     public function testWalletRequiresLogin401(): void

@@ -5,16 +5,15 @@ declare(strict_types=1);
 namespace App\Takeovers;
 
 use App\Http\ApiException;
+use App\Rewards\ReferralService;
 use App\Support\Db;
 use App\Wallet\WalletService;
 use PDO;
 use Throwable;
 
-/** Payer confirms the order is done: transfers the price to the provider and pays the platform bonus. */
+/** Payer confirms the order is done: transfers the price to the provider; may trigger the referral bonus. */
 final class CompletionService
 {
-    public const COMPLETION_BONUS = 10;
-
     public function __construct(private readonly ?PDO $pdo = null)
     {
     }
@@ -60,15 +59,23 @@ final class CompletionService
             $amount = $paid ? (int) $row['price_amount'] : 0;
             $title = (string) $row['title'];
 
+            // Lock payer, provider and any referrer still owed a bonus in one ascending-id statement.
+            $st = $pdo->prepare('SELECT id, referred_by FROM users WHERE id IN (?, ?) AND referred_by IS NOT NULL AND referral_rewarded_at IS NULL');
+            $st->execute([$payer, $provider]);
             $ids = [$payer, $provider];
+            foreach ($st->fetchAll() as $u) {
+                $ids[] = (int) $u['referred_by'];
+            }
+            $ids = array_values(array_unique($ids));
             sort($ids);
-            $pdo->prepare('SELECT id FROM users WHERE id IN (?, ?) ORDER BY id FOR UPDATE')->execute($ids);
+            $in = implode(', ', array_fill(0, count($ids), '?'));
+            $pdo->prepare("SELECT id FROM users WHERE id IN ($in) ORDER BY id FOR UPDATE")->execute($ids);
 
             if ($amount > 0) {
                 $wallet->debit($payer, $amount, 'order_payment', "Opłata za „{$title}”", $listingId);
                 $wallet->credit($provider, $amount, 'order_earning', "Zapłata za realizację „{$title}”", $listingId);
             }
-            $wallet->credit($provider, self::COMPLETION_BONUS, 'completion_bonus', "Bonus za zrealizowanie zlecenia „{$title}”", $listingId);
+            (new ReferralService($pdo, $wallet))->onFirstCompletion($payer, $provider);
             $balance = $wallet->balance($userId);
             $pdo->commit();
         } catch (Throwable $e) {

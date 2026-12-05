@@ -13,9 +13,9 @@ use PDOException;
 final class QuestService
 {
     public const DEFINITIONS = [
-        'weekly_listing' => [
-            'title' => 'Wystaw 1 nowe ogłoszenie',
-            'description' => 'Dodaj ofertę lub prośbę o pomoc – liczy się każde nowe ogłoszenie.',
+        'weekly_purchase' => [
+            'title' => 'Skorzystaj z 1 oferty',
+            'description' => 'Zamów pomoc lub skorzystaj z oferty. Liczy się, gdy potwierdzisz realizację.',
             'target' => 1, 'reward' => 20, 'period' => 'weekly',
         ],
         'weekly_completion' => [
@@ -129,15 +129,17 @@ final class QuestService
     private function progress(int $userId, string $key): int
     {
         $sql = match ($key) {
-            'weekly_listing' => 'SELECT COUNT(*) FROM listings WHERE user_id = ? AND YEARWEEK(created_at, 3) = YEARWEEK(NOW(), 3)',
             'weekly_votes' => 'SELECT COUNT(*) FROM votes WHERE user_id = ? AND YEARWEEK(created_at, 3) = YEARWEEK(NOW(), 3)',
+            'weekly_purchase' => "SELECT COUNT(*) FROM takeovers t JOIN listings l ON l.id = t.listing_id
+                WHERE t.completed_at IS NOT NULL AND YEARWEEK(t.completed_at, 3) = YEARWEEK(NOW(), 3)
+                AND ((l.type = 'offer' AND t.user_id = ?) OR (l.type = 'need' AND l.user_id = ?))",
             'weekly_completion' => "SELECT COUNT(*) FROM takeovers t JOIN listings l ON l.id = t.listing_id
                 WHERE t.completed_at IS NOT NULL AND YEARWEEK(t.completed_at, 3) = YEARWEEK(NOW(), 3)
                 AND ((l.type = 'offer' AND l.user_id = ?) OR (l.type = 'need' AND t.user_id = ?))",
             'profile_complete' => 'SELECT COUNT(*) FROM users WHERE id = ? AND city_id IS NOT NULL AND CHAR_LENGTH(TRIM(COALESCE(bio, \'\'))) >= 20',
         };
         $st = $this->pdo->prepare($sql);
-        $st->execute($key === 'weekly_completion' ? [$userId, $userId] : [$userId]);
+        $st->execute(in_array($key, ['weekly_purchase', 'weekly_completion'], true) ? [$userId, $userId] : [$userId]);
 
         return (int) $st->fetchColumn();
     }

@@ -93,7 +93,7 @@ final class CompletionTest extends HttpServerTestCase
         return [$lid, $aid, $tid];
     }
 
-    public function testTakerCompletesPricedOfferTransfersAmountAndBonus(): void
+    public function testTakerCompletesPricedOfferTransfersAmountOnly(): void
     {
         [$lid, $aid, $tid] = $this->scenario('offer', 520, 0, 1000);
         $authorBefore = $this->balance($aid);
@@ -103,9 +103,9 @@ final class CompletionTest extends HttpServerTestCase
         $this->assertSame(200, $s, json_encode($b));
         $this->assertSame(['listing_id' => $lid, 'amount' => 520, 'balance' => $takerBefore - 520], $b);
         $this->assertSame($takerBefore - 520, $this->balance($tid));
-        $this->assertSame($authorBefore + 530, $this->balance($aid));
-        $kinds = self::$pdo->query("SELECT kind, amount FROM sc_transactions WHERE listing_id = $lid AND kind <> 'listing_reward' ORDER BY id")->fetchAll(\PDO::FETCH_KEY_PAIR);
-        $this->assertSame(['order_payment' => -520, 'order_earning' => 520, 'completion_bonus' => 10], array_map('intval', $kinds));
+        $this->assertSame($authorBefore + 520, $this->balance($aid));
+        $kinds = self::$pdo->query("SELECT kind, amount FROM sc_transactions WHERE listing_id = $lid ORDER BY id")->fetchAll(\PDO::FETCH_KEY_PAIR);
+        $this->assertSame(['order_payment' => -520, 'order_earning' => 520], array_map('intval', $kinds));
         $desc = self::$pdo->query("SELECT description FROM sc_transactions WHERE listing_id = $lid AND kind = 'order_payment'")->fetchColumn();
         $this->assertSame('Opłata za „CP Zlecenie”', $desc);
         $this->assertNotNull(self::$pdo->query("SELECT completed_at FROM takeovers WHERE listing_id = $lid")->fetchColumn());
@@ -121,10 +121,10 @@ final class CompletionTest extends HttpServerTestCase
         $this->assertSame(200, $s, json_encode($b));
         $this->assertSame($a0 - 300, $b['balance']);
         $this->assertSame($a0 - 300, $this->balance($aid));
-        $this->assertSame($t0 + 310, $this->balance($tid));
+        $this->assertSame($t0 + 300, $this->balance($tid));
     }
 
-    public function testFreeListingCompletionPaysBonusOnly(): void
+    public function testFreeListingCompletionMovesNothing(): void
     {
         [$lid, $aid, $tid] = $this->scenario('offer', null);
         $a0 = $this->balance($aid);
@@ -134,8 +134,9 @@ final class CompletionTest extends HttpServerTestCase
         $this->assertSame(200, $s, json_encode($b));
         $this->assertSame(0, $b['amount']);
         $this->assertSame($t0, $this->balance($tid));
-        $this->assertSame($a0 + 10, $this->balance($aid));
-        $this->assertSame(1, (int) self::$pdo->query("SELECT COUNT(*) FROM sc_transactions WHERE listing_id = $lid AND kind <> 'listing_reward'")->fetchColumn());
+        $this->assertSame($a0, $this->balance($aid));
+        $this->assertSame(0, (int) self::$pdo->query("SELECT COUNT(*) FROM sc_transactions WHERE listing_id = $lid")->fetchColumn());
+        $this->assertNotNull(self::$pdo->query("SELECT completed_at FROM takeovers WHERE listing_id = $lid")->fetchColumn());
     }
 
     public function testNonPayerGets403(): void
@@ -203,7 +204,7 @@ final class CompletionTest extends HttpServerTestCase
     public function testTakePricedNeedWhenAuthorCannotPay402(): void
     {
         [, $acsrf] = $this->signUp('author@comp.test');
-        $lid = $this->create($acsrf, 'need', 5000); // author has ~105 SC
+        $lid = $this->create($acsrf, 'need', 5000); // author has 100 SC
         [$tid, $tcsrf] = $this->signUp('taker@comp.test');
         $this->topUp($tid, 10000); // the taker's own money does not matter for a need
         [$s, $b] = $this->take($lid, $tcsrf);
@@ -217,8 +218,8 @@ final class CompletionTest extends HttpServerTestCase
     public function testTakePricedNeedWhenAuthorCanPay201(): void
     {
         [$aid, $acsrf] = $this->signUp('author@comp.test');
-        $lid = $this->create($acsrf, 'need', 105); // exactly the author's balance (100 + 5 listing reward)
-        $this->assertSame(105, $this->balance($aid));
+        $lid = $this->create($acsrf, 'need', 100); // exactly the author's balance (signup bonus)
+        $this->assertSame(100, $this->balance($aid));
         [, $tcsrf] = $this->signUp('taker@comp.test');
         [$s, $b] = $this->take($lid, $tcsrf);
         $this->assertSame(201, $s, json_encode($b));
@@ -312,7 +313,7 @@ final class CompletionTest extends HttpServerTestCase
             }
         }
         $this->assertSame($t0 - 200, $this->balance($tid));
-        $this->assertSame($a0 + 210, $this->balance($aid));
-        $this->assertSame(3, (int) self::$pdo->query("SELECT COUNT(*) FROM sc_transactions WHERE listing_id = $lid AND kind <> 'listing_reward'")->fetchColumn());
+        $this->assertSame($a0 + 200, $this->balance($aid));
+        $this->assertSame(2, (int) self::$pdo->query("SELECT COUNT(*) FROM sc_transactions WHERE listing_id = $lid")->fetchColumn());
     }
 }
