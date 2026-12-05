@@ -8,7 +8,7 @@ const PASSWORD = 'haslo-e2e-123';
 const user = (prefix, label) => ({ email: `${prefix}-${run}@e2e.test`, name: `${label} E2E ${run.slice(-4)}` });
 const author = user('sv1', 'Autor');
 const saver = user('sv2', 'Zapisujący');
-const taker = user('sv3', 'Przejmujący');
+const taker = user('sv3', 'Przyjmujący');
 const TITLE = `Zapisywalna oferta ${run}`;
 
 test.describe.configure({ mode: 'serial' });
@@ -45,7 +45,7 @@ test('guest clicking save is sent to login', async ({ page }) => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': sessionStorage.getItem('csrf') },
       body: JSON.stringify({
-        type: 'offer', category_id: 1, title, description: 'Test e2e: ogłoszenie do zapisania i przejęcia.',
+        type: 'offer', category_id: 1, title, description: 'Test e2e: ogłoszenie do zapisania i przyjęcia.',
         price_type: 'free', city_id: 1,
       }),
     });
@@ -98,7 +98,7 @@ test('save from a card → Zapisane tab → unsave on the listing page → save 
 
   await register(page, taker);
   await page.goto(`listing.html?id=${id}`);
-  await page.getByRole('button', { name: /^(Przejmuję|Pomogę)$/ }).click();
+  await page.getByRole('button', { name: /^(Przyjmuję|Pomogę)$/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: /^Tak,/ }).click();
   await expect(page.locator('#listing-actions .contact')).toBeVisible();
   await logout(page);

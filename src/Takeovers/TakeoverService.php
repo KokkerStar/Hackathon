@@ -33,7 +33,7 @@ final class TakeoverService
                     throw new ApiException(404, 'not_found', 'Nie znaleziono ogłoszenia.');
                 }
                 if ((int) $row['user_id'] === $userId) {
-                    throw new ApiException(403, 'own_listing', 'Nie możesz przejąć własnego ogłoszenia.');
+                    throw new ApiException(403, 'own_listing', 'Nie możesz przyjąć własnego ogłoszenia.');
                 }
                 throw new ApiException(409, 'already_taken', 'To ogłoszenie nie jest już dostępne.');
             }

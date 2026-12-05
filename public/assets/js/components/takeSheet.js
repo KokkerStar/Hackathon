@@ -1,4 +1,4 @@
-// "Przejmuję" / "Pomogę": button + confirmation sheet (native <dialog>) with an optional message.
+// "Przyjmuję" / "Pomogę": button + confirmation sheet (native <dialog>) with an optional message.
 import { apiSend } from '../lib/api.js';
 import { h } from '../lib/dom.js';
 import { hasSession, goToLogin, isAuthError } from '../lib/auth.js';
@@ -8,11 +8,11 @@ import { paymentSummary, fundsErrorEarnLink } from '../lib/wallet.js';
 import { scNote, showFundsError, isFundsError } from './scNotes.js';
 
 const MESSAGE_MAX = 500;
-const LABEL = { offer: 'Przejmuję', need: 'Pomogę' };
-const CONFIRM = { offer: 'Tak, przejmuję', need: 'Tak, pomogę' };
-const SHEET_TITLE = { offer: 'Przejmujesz ogłoszenie', need: 'Zgłaszasz się do pomocy' };
+const LABEL = { offer: 'Przyjmuję', need: 'Pomogę' };
+const CONFIRM = { offer: 'Tak, przyjmuję', need: 'Tak, pomogę' };
+const SHEET_TITLE = { offer: 'Przyjmujesz ogłoszenie', need: 'Zgłaszasz się do pomocy' };
 const SHEET_LEAD = {
-  offer: 'Autor dostanie Twój kontakt, a Ty jego. Ogłoszenie zniknie z tablicy – nikt inny go już nie przejmie.',
+  offer: 'Autor dostanie Twój kontakt, a Ty jego. Ogłoszenie zniknie z tablicy – nikt inny go już nie przyjmie.',
   need: 'Autor dostanie Twój kontakt, a Ty jego. Ogłoszenie zniknie z tablicy, żeby nikt nie zgłaszał się podwójnie.',
 };
 const PLACEHOLDER = {
@@ -20,8 +20,8 @@ const PLACEHOLDER = {
   need: 'Np. Mogę pomóc we wtorek po 17:00.',
 };
 
-export const TAKEN_TOAST = 'Przejęte! Kontakt do autora znajdziesz w zakładce Moje';
-export const GONE_TOAST = 'Ktoś już przejął to ogłoszenie';
+export const TAKEN_TOAST = 'Przyjęte! Kontakt do autora znajdziesz w zakładce Moje';
+export const GONE_TOAST = 'Ktoś już przyjął to ogłoszenie';
 
 export function takeLabel(type) {
   return LABEL[type] ?? LABEL.offer;
@@ -154,7 +154,7 @@ export function openTakeSheet(item, { onTaken, onGone, opener } = {}) {
       }
       if (err?.code === 'own_listing') {
         close();
-        toast('To Twoje ogłoszenie – nie możesz go przejąć.', { type: 'info' });
+        toast('To Twoje ogłoszenie – nie możesz go przyjąć.', { type: 'info' });
         return;
       }
       if (isFundsError(err)) {
@@ -163,7 +163,7 @@ export function openTakeSheet(item, { onTaken, onGone, opener } = {}) {
         confirmBtn.focus({ preventScroll: true });
         return;
       }
-      error.textContent = err?.fields?.message || err?.message || 'Nie udało się przejąć ogłoszenia. Spróbuj ponownie.';
+      error.textContent = err?.fields?.message || err?.message || 'Nie udało się przyjąć ogłoszenia. Spróbuj ponownie.';
       error.hidden = false;
     }
   }

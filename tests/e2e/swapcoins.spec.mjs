@@ -8,7 +8,7 @@ const PASSWORD = 'haslo-e2e-123';
 const user = (prefix, label) => ({ email: `${prefix}-${run}@e2e.test`, name: `${label} E2E ${run.slice(-4)}` });
 const referred = user('sc1', 'Zaproszona');
 const author = user('sc2', 'Autor');
-const taker = user('sc3', 'Przejmujący');
+const taker = user('sc3', 'Przyjmujący');
 const third = user('sc6', 'Trzecia');
 const PRICE = 80;
 
@@ -126,11 +126,11 @@ test('referral link → 100 SC → listing earns nothing → free deal pays noth
   await expect(page.getByRole('heading', { name: 'Moje' })).toBeVisible();
   await page.goto(`listing.html?id=${offerId}`);
   await expect(page).toHaveURL(new RegExp(`listing\\.html\\?id=${offerId}$`));
-  await page.getByRole('button', { name: /^(Przejmuję|Pomogę)$/ }).click();
+  await page.getByRole('button', { name: /^(Przyjmuję|Pomogę)$/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: /^Tak,/ }).click();
   await expect(page.locator('#listing-actions .contact')).toBeVisible();
   await page.goto('me.html');
-  await page.getByRole('button', { name: /^Przejęte przeze mnie/ }).click();
+  await page.getByRole('button', { name: /^Przyjęte przeze mnie/ }).click();
   const row = page.locator('#me-list .act').filter({ hasText: 'Darmowa pomoc e2e' });
   await row.getByRole('button', { name: 'Potwierdź realizację' }).click();
   await page.getByRole('dialog', { name: 'Potwierdzić realizację?' }).getByRole('button', { name: 'Tak, potwierdzam' }).click();
@@ -156,11 +156,11 @@ test('referral link → 100 SC → listing earns nothing → free deal pays noth
   // ...the referred user takes it and confirms: 120 − 80 = 40 SC, and this is the first qualifying transaction.
   await login(page, referred);
   await page.goto(`listing.html?id=${pricedId}`);
-  await page.getByRole('button', { name: /^(Przejmuję|Pomogę)$/ }).click();
+  await page.getByRole('button', { name: /^(Przyjmuję|Pomogę)$/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: /^Tak,/ }).click();
   await expect(page.locator('#listing-actions .contact')).toBeVisible();
   await page.goto('me.html');
-  await page.getByRole('button', { name: /^Przejęte przeze mnie/ }).click();
+  await page.getByRole('button', { name: /^Przyjęte przeze mnie/ }).click();
   const paidRow = page.locator('#me-list .act').filter({ hasText: 'Płatna pomoc e2e' });
   await paidRow.getByRole('button', { name: 'Potwierdź realizację' }).click();
   await page.getByRole('dialog', { name: 'Potwierdzić realizację?' }).getByRole('button', { name: 'Tak, potwierdzam' }).click();
@@ -197,7 +197,7 @@ test('priced offer: take, confirm in "Moje", balances move by exactly the price'
   // Taker: 100 SC → takes the offer → still 100 until the job is confirmed.
   await register(page, taker);
   await page.goto(`listing.html?id=${listingId}`);
-  await page.getByRole('button', { name: /^(Przejmuję|Pomogę)$/ }).click();
+  await page.getByRole('button', { name: /^(Przyjmuję|Pomogę)$/ }).click();
   const sheet = page.getByRole('dialog');
   await expect(sheet).toContainText(`${PRICE} SC`);
   await sheet.getByRole('button', { name: /^Tak,/ }).click();
@@ -206,7 +206,7 @@ test('priced offer: take, confirm in "Moje", balances move by exactly the price'
 
   // Author (provider) sees the order waiting for the payer's confirmation.
   await login(page, author);
-  await page.getByRole('button', { name: /^Przejęte(\s+\d+)?$/ }).click();
+  await page.getByRole('button', { name: /^Przyjęte(\s+\d+)?$/ }).click();
   const waiting = page.locator('#me-list .act').filter({ hasText: 'Płatna usługa e2e' });
   await expect(waiting.locator('.status-pill')).toHaveText('Czeka na potwierdzenie');
   await expect(waiting.getByRole('button', { name: 'Potwierdź realizację' })).toHaveCount(0);
@@ -214,7 +214,7 @@ test('priced offer: take, confirm in "Moje", balances move by exactly the price'
   await login(page, taker);
 
   await page.goto('me.html');
-  await page.getByRole('button', { name: /^Przejęte przeze mnie/ }).click();
+  await page.getByRole('button', { name: /^Przyjęte przeze mnie/ }).click();
   const row = page.locator('#me-list .act').filter({ hasText: 'Płatna usługa e2e' });
   await row.getByRole('button', { name: 'Potwierdź realizację' }).click();
   const confirm = page.getByRole('dialog', { name: 'Potwierdzić realizację?' });
