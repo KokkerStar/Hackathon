@@ -62,7 +62,7 @@ export function listingCard(item, { onVote, onTake, onSaveChange } = {}) {
       : takeButton(item, { onTaken: () => onTake?.(item, 'taken'), onGone: () => onTake?.(item, 'gone') }),
   );
 
-  const save = saveButton(item, { size: 'sm', onChange: onSaveChange });
+  const save = saveButton(item, { size: 'sm', onChange: onSaveChange, onGone: () => onTake?.(item, 'gone') });
 
   return h(
     'article',

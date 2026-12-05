@@ -10,10 +10,12 @@ import { toast } from './toast.js';
  * @param item listing with id, title, is_saved, is_mine
  * @param opts.size 'sm' (cards, icon only) | 'lg' (listing page, icon + visible label)
  * @param opts.onChange(item) called after a server-confirmed change (item.is_saved updated)
- * @returns the button, or null for the viewer's own listing
+ * @param opts.onGone(item) the listing is no longer active (409 not_active / 404) – the caller removes or reloads it
+ * @returns the button, or null for the viewer's own listing or a listing that is not active
  */
-export function saveButton(item, { size = 'sm', onChange } = {}) {
+export function saveButton(item, { size = 'sm', onChange, onGone } = {}) {
   if (item.is_mine) return null;
+  if (item.status !== undefined && item.status !== 'active') return null;
   let state = { is_saved: Boolean(item.is_saved) };
   let busy = false;
 
@@ -21,7 +23,7 @@ export function saveButton(item, { size = 'sm', onChange } = {}) {
   const btn = h(
     'button',
     { type: 'button', class: `save-btn save-btn--${size}`, onClick: toggle },
-    icon('bookmark', { size: size === 'lg' ? 20 : 20 }),
+    icon('bookmark', { size: 20 }),
     label,
   );
 
@@ -64,6 +66,7 @@ export function saveButton(item, { size = 'sm', onChange } = {}) {
         return;
       }
       const gone = err?.code === 'not_active' || err?.status === 404;
+      if (gone) onGone?.(item);
       toast(gone ? 'To ogłoszenie nie jest już aktywne – nie można go zapisać.' : err?.message || 'Nie udało się zmienić zapisu.', { type: 'error' });
     } finally {
       busy = false;

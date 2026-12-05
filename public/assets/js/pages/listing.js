@@ -106,7 +106,7 @@ function render(item) {
           h('div', { class: 'detail__votes', id: 'listing-votes', 'data-slot': 'votes' }, h('span', { class: 'detail__votes-label' }, 'Głosy sąsiadów'), voteButtons(item, { size: 'lg', onGone: () => load() })),
           h('div', { class: 'detail__actions', id: 'listing-actions', 'data-slot': 'take' }, takeArea(item)),
           item.is_mine && item.status === 'active' ? ownerActions(item) : null,
-          h('div', { class: 'detail__share' }, saveButton(item, { size: 'lg' }), shareBtn),
+          h('div', { class: 'detail__share' }, saveButton(item, { size: 'lg', onGone: () => load() }), shareBtn),
         ),
       ),
     ),
