@@ -15,8 +15,8 @@ i ekran mówi to wprost.
 | 3 001–4 000 SC | 1% |
 | 4 001–5 000 SC | 0,5% |
 
-- Model: **cała kwota × stawka progu, do którego należy kwota** (rekomendacja; Dawid może jeszcze wybrać stawki
-  krańcowe – moduł ma mieć jedną funkcję liczącą, łatwą do podmiany).
+- Model: **cała kwota × stawka progu, do którego należy kwota** (wybór Dawida 2026-12-05; mimo to
+  moduł ma jedną funkcję liczącą, łatwą do podmiany na stawki krańcowe).
 - Kwoty powyżej 5 000 SC: stawka ostatniego progu (0,5%) – pokazane w przypisie pod tabelą.
 - Kwota: liczba całkowita SC, 1–1 300 000 (limit cen ogłoszeń). 0 / puste / niepoprawne → brak progu, prowizja 0.
 - Prowizja zaokrąglana do pełnych SC (Math.round, połówki w górę), bo portfel trzyma pełne monety.
