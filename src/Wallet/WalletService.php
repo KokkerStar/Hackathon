@@ -26,12 +26,16 @@ final class WalletService
     /** @return array{id:int,amount:int,balance_after:int,kind:string,description:string,listing_id:?int,created_at:string} */
     public function credit(int $userId, int $amount, string $kind, string $description, ?int $listingId = null): array
     {
+        self::assertPositive($amount);
+
         return $this->apply($userId, $amount, $kind, $description, $listingId);
     }
 
     /** @return array{id:int,amount:int,balance_after:int,kind:string,description:string,listing_id:?int,created_at:string} */
     public function debit(int $userId, int $amount, string $kind, string $description, ?int $listingId = null): array
     {
+        self::assertPositive($amount);
+
         return $this->apply($userId, -$amount, $kind, $description, $listingId);
     }
 
@@ -81,6 +85,13 @@ final class WalletService
         $row = $this->pdo->query("SELECT id, amount, balance_after, kind, description, listing_id, created_at FROM sc_transactions WHERE id = $id")->fetch();
 
         return self::shape($row);
+    }
+
+    private static function assertPositive(int $amount): void
+    {
+        if ($amount <= 0) {
+            throw new LogicException('Amount must be greater than zero.');
+        }
     }
 
     private static function shape(array $row): array

@@ -6,6 +6,7 @@ namespace App\Takeovers;
 
 use App\Http\ApiException;
 use App\Support\Db;
+use App\Wallet\WalletService;
 use PDO;
 use Throwable;
 
@@ -35,6 +36,14 @@ final class TakeoverService
                     throw new ApiException(403, 'own_listing', 'Nie możesz przejąć własnego ogłoszenia.');
                 }
                 throw new ApiException(409, 'already_taken', 'To ogłoszenie nie jest już dostępne.');
+            }
+            $st = $pdo->prepare('SELECT type, price_type, price_amount FROM listings WHERE id = ?');
+            $st->execute([$listingId]);
+            $l = $st->fetch();
+            if ($l['type'] === 'offer' && $l['price_amount'] !== null && in_array($l['price_type'], ['fixed', 'negotiable'], true)) {
+                if ((new WalletService($pdo))->balance($userId) < (int) $l['price_amount']) {
+                    throw new ApiException(402, 'insufficient_funds', 'Masz za mało Swapcoinów, by skorzystać z tej oferty.');
+                }
             }
             $pdo->prepare('INSERT INTO takeovers (listing_id, user_id, message) VALUES (?, ?, ?)')
                 ->execute([$listingId, $userId, $message]);

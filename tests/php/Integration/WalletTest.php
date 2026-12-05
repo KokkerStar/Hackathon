@@ -112,4 +112,24 @@ final class WalletTest extends HttpServerTestCase
         $this->assertSame(['id', 'amount', 'balance_after', 'kind', 'description', 'listing_id', 'created_at'], array_keys($h[0]));
         $this->assertCount(4, $wallet->history($id));
     }
+
+    public function testNonPositiveAmountsAreRejected(): void
+    {
+        [$id] = $this->register();
+        $wallet = new WalletService(self::$pdo);
+        foreach (['debit', 'credit'] as $method) {
+            foreach ([-5, 0] as $amount) {
+                self::$pdo->beginTransaction();
+                try {
+                    $wallet->$method($id, $amount, 'quest_reward', 'x');
+                    $this->fail("$method($amount) should throw");
+                } catch (LogicException) {
+                    $this->addToAssertionCount(1);
+                } finally {
+                    self::$pdo->rollBack();
+                }
+            }
+        }
+        $this->assertSame(100, $wallet->balance($id));
+    }
 }

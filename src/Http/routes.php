@@ -23,6 +23,7 @@ $router->add('DELETE', '/api/listings/{id}', [new ListingController(), 'close'])
 
 $router->add('PUT', '/api/listings/{id}/vote', [new VoteController(), 'vote']);
 $router->add('POST', '/api/listings/{id}/take', [new TakeoverController(), 'take']);
+$router->add('POST', '/api/listings/{id}/complete', [new TakeoverController(), 'complete']);
 
 $router->add('GET', '/api/me/listings', [new MeController(), 'listings']);
 $router->add('GET', '/api/me/takeovers', [new MeController(), 'takeovers']);

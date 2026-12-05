@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Listings;
 
 use App\Http\ApiException;
+use App\Rewards\RewardService;
 use App\Support\Db;
 use App\Support\Validator;
+use App\Wallet\WalletService;
 use PDO;
 
 /** Creates, edits and closes listings; all rules live here so controllers stay thin. */
@@ -14,7 +16,7 @@ final class ListingService
 {
     private const FIELDS = ['type', 'category_id', 'title', 'description', 'price_type', 'price_amount', 'city_id', 'available_from', 'available_to'];
 
-    public function __construct(private readonly ?PDO $pdo = null)
+    public function __construct(private readonly ?PDO $pdo = null, private readonly ?RewardService $rewards = null)
     {
     }
 
@@ -25,13 +27,24 @@ final class ListingService
         $data = $this->validate($input);
         $coords = $this->coords($data['city_id']);
 
-        $st = $pdo->prepare(
-            'INSERT INTO listings (user_id, type, category_id, title, description, price_type, price_amount, city_id, lat, lng, available_from, available_to) '
-            . 'VALUES (:user_id, :type, :category_id, :title, :description, :price_type, :price_amount, :city_id, :lat, :lng, :available_from, :available_to)'
-        );
-        $st->execute(['user_id' => $userId, ...$data, 'lat' => $coords['lat'], 'lng' => $coords['lng']]);
+        $pdo->beginTransaction();
+        try {
+            $st = $pdo->prepare(
+                'INSERT INTO listings (user_id, type, category_id, title, description, price_type, price_amount, city_id, lat, lng, available_from, available_to) '
+                . 'VALUES (:user_id, :type, :category_id, :title, :description, :price_type, :price_amount, :city_id, :lat, :lng, :available_from, :available_to)'
+            );
+            $st->execute(['user_id' => $userId, ...$data, 'lat' => $coords['lat'], 'lng' => $coords['lng']]);
+            $id = (int) $pdo->lastInsertId();
+            ($this->rewards ?? new RewardService($pdo, new WalletService($pdo)))->onListingCreated($userId, $id, $data['title']);
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
 
-        return (int) $pdo->lastInsertId();
+        return $id;
     }
 
     public function update(int $userId, int $id, array $input): void
