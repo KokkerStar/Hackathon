@@ -49,7 +49,7 @@
 - paymentSummary: priced offer `Zapłacisz {amount} po potwierdzeniu realizacji.`; priced need `Otrzymasz {amount} po potwierdzeniu realizacji.`; unpriced `To ogłoszenie nie przenosi Swapcoinów – rozliczacie się bez SC.`
 - completionSummary: priced `{provider} otrzyma {amount} z Twojego portfela.`; unpriced `Swapcoiny nie zmieniają właściciela – potwierdzasz tylko wykonanie.`
 - Profile wallet tiles: `+100 SC` „na start”; `+150 SC` „za poleconą osobę”; `Cena zlecenia` „po potwierdzeniu realizacji”; `Zadania` „co tydzień”. Lead: „Swapcoiny zdobywasz za zrealizowane zlecenia, polecenia i zadania – nie za samo wystawianie ogłoszeń. 1 PLN = 13 SC, zawsze w pełnych monetach.”
-- Referral lead: „Dostaniesz **150 SC**, gdy osoba z Twoim kodem zrealizuje pierwszą transakcję (do 10 osób w miesiącu).”; register hint „Masz kod od znajomego? Wpisz go – dostanie 150 SC, gdy zrealizujesz pierwszą transakcję.”
+- Referral lead: „Dostaniesz **150 SC**, gdy osoba z Twoim kodem zrealizuje pierwszą płatną transakcję z kimś innym niż Ty (do 10 osób w miesiącu).”; register hint „Masz kod od znajomego? Wpisz go – dostanie 150 SC, gdy zrealizujesz pierwszą płatną transakcję z kimś innym niż on.” (zaktualizowane po przeglądzie końcowym)
 - Quest icon for `weekly_purchase` (reuse an existing icon, e.g. basket or hand).
 
 - [ ] Failing JS tests for the new copy → implement → `npm run test:js` → Playwright screenshots of profile at 390/1280 → commit `feat(ui): zasady Swapcoinów v2 w profilu, rejestracji i oknach płatności`.
