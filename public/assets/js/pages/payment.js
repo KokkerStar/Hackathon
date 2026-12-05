@@ -200,9 +200,21 @@ function amountError(raw) {
   return '';
 }
 
+/** The viewer pays unless the listing is someone else's need (the author pays) or the viewer's own offer. */
+function viewerPays() {
+  const l = state.listing;
+  if (!l) return true;
+  return l.type === 'need' ? Boolean(l.is_mine) : !l.is_mine;
+}
+
+/** Balance used for the shortfall check: unknown when the viewer is not the one paying. */
+function payerBalance() {
+  return viewerPays() ? state.balance : null;
+}
+
 function update({ announce }) {
   const raw = els.input.value;
-  const b = paymentBreakdown(raw, state.balance);
+  const b = paymentBreakdown(raw, payerBalance());
   const valid = b.amount !== null;
 
   const error = amountError(raw);
@@ -216,7 +228,7 @@ function update({ announce }) {
   els.rate.textContent = valid ? `(${formatRate(b.rate)})` : '';
   setValue(els.fee, valid ? formatSc(b.fee) : DASH);
   setValue(els.total, valid ? formatSc(b.total) : DASH);
-  if (b.balance !== null) setValue(els.balance, formatSc(b.balance));
+  if (state.balance !== null && Number.isFinite(state.balance)) setValue(els.balance, formatSc(state.balance));
   const after = valid && b.balanceAfter !== null ? b.balanceAfter : null;
   setValue(els.after, after === null ? DASH : formatBalance(after));
   els.after.classList.toggle('is-negative', after !== null && after < 0);
@@ -370,7 +382,7 @@ function renderContext(listing) {
 // ---------- simulation ----------
 
 function simulate() {
-  const b = paymentBreakdown(els.input.value, state.balance);
+  const b = paymentBreakdown(els.input.value, payerBalance());
   if (b.amount === null || !b.sufficient) return;
   els.doneAmount.textContent = formatSc(b.amount);
   els.doneRate.textContent = `(${formatRate(b.rate)})`;

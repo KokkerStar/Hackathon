@@ -9,6 +9,7 @@ const user = (prefix, label) => ({ email: `${prefix}-${run}@e2e.test`, name: `${
 const author = user('pa1', 'Autor');
 const buyer = user('pa2', 'Kupujący');
 const TITLE = `Wycena remontu ${run}`;
+let listingId;
 
 test.describe.configure({ mode: 'serial' });
 
@@ -60,6 +61,7 @@ test('guest is sent to login and returns to the payment page with the amount kep
     return res.status === 201 ? (await res.json()).id : `status ${res.status}`;
   }, TITLE);
   expect(id).toEqual(expect.any(Number));
+  listingId = id;
   await logout(page);
 
   await page.goto('payment.html?amount=100');
@@ -101,6 +103,18 @@ test('priced listing → payment summary: prefilled 2 500 SC, fee 38 SC, insuffi
   await expect(funds).toContainText(/2\s438\sSC/);
   await expect(page.locator('#pay-submit')).toBeDisabled();
   await expect(funds.getByRole('link', { name: 'Jak zdobyć Swapcoiny' })).toHaveAttribute('href', 'profile.html#wallet');
+});
+
+test('own priced offer: the author is not the payer, so no shortfall is shown', async ({ page }) => {
+  await login(page, author, 'index.html');
+  await openPayment(page, `?listing=${listingId}`);
+  await expect(amountInput(page)).toHaveValue('2500');
+  await expect(page.locator('#pay-context')).toContainText('To Twoja oferta');
+  await expect(page.locator('#pay-total')).toHaveText(sc('2538'));
+  await expect(page.locator('#pay-balance')).toHaveText(sc(100));
+  await expect(page.locator('#pay-balance-after')).toHaveText('—');
+  await expect(page.locator('#pay-funds')).toBeHidden();
+  await expect(page.locator('#pay-submit')).toBeEnabled();
 });
 
 test('every commission tier gives the right fee, total and active row', async ({ page }) => {
