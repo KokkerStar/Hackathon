@@ -6,13 +6,13 @@ namespace App\Http;
 
 final class JsonResponse
 {
-    private function __construct(private readonly int $status, private readonly array $body)
+    private function __construct(private readonly int $status, private readonly mixed $body)
     {
     }
 
     public static function ok(mixed $data, int $status = 200): self
     {
-        return new self($status, ['data' => $data]);
+        return new self($status, $data);
     }
 
     public static function error(string $code, string $message, int $status, array $fields = []): self
@@ -29,7 +29,7 @@ final class JsonResponse
         return $this->status;
     }
 
-    public function body(): array
+    public function body(): mixed
     {
         return $this->body;
     }

@@ -28,7 +28,7 @@ final class RouterTest extends TestCase
     {
         $res = $this->router()->dispatch($this->request('GET', '/api/listings/12?x=1'));
         $this->assertSame(200, $res->status());
-        $this->assertSame(12, $res->body()['data']['id']);
+        $this->assertSame(12, $res->body()['id']);
     }
 
     public function testNonNumericParameterIs404(): void
