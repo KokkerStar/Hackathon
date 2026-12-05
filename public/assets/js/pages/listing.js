@@ -11,6 +11,7 @@ import { saveButton } from '../components/saveButton.js';
 import { voteButtons } from '../components/voteButtons.js';
 import { takeButton, TAKEN_TOAST } from '../components/takeSheet.js';
 import { contactCard, initials } from '../components/contactCard.js';
+import { isPriced } from '../lib/wallet.js';
 
 const root = document.getElementById('listing-root');
 const backLink = document.getElementById('back-link');
@@ -141,6 +142,9 @@ function takeArea(item) {
         onGone: () => load(),
       }),
       h('p', { class: 'detail__take-hint' }, 'Wymienicie się kontaktem, a ogłoszenie zniknie z tablicy.'),
+      isPriced(item)
+        ? h('a', { class: 'btn btn--ghost btn--sm detail__pay-link', href: `payment.html?listing=${item.id}` }, icon('coin', { size: 18 }), h('span', {}, 'Podsumowanie płatności i prowizji'))
+        : null,
     ];
   }
   if (item.taken_by) {

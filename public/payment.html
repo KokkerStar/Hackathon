@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Płatność Swapcoinami – Swap it</title>
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Podsumowanie płatności w Swapcoinach z prowizją Swap it i tabelą stawek.">
+  <meta name="theme-color" content="#1f5c43" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121815" media="(prefers-color-scheme: dark)">
+  <link rel="preload" href="assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/layout.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <script type="module" src="assets/js/pages/payment.js"></script>
+</head>
+<body class="page-payment" data-requires-auth>
+  <a class="skip-link" href="#main">Przejdź do treści</a>
+  <header class="site-header" id="site-header">
+    <div class="site-header__inner container"><span class="brand"><span class="brand__name">Swap <em>it</em></span></span></div>
+  </header>
+
+  <main class="container pay" id="main" tabindex="-1">
+    <a class="back-link" id="pay-back" href="profile.html#wallet">
+      <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+      <span id="pay-back-label">Wróć do portfela</span>
+    </a>
+
+    <header class="me-head pay-head">
+      <p class="pay-badge">
+        <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+        <span>Symulacja</span><span class="pay-badge__note">– Swapcoiny nie są pobierane</span>
+      </p>
+      <h1 class="me-head__title" id="pay-title">Płatność Swapcoinami</h1>
+      <p class="me-head__lead">Sprawdź, ile zapłacisz razem z prowizją Swap it i ile zostanie Ci w portfelu.</p>
+    </header>
+
+    <div class="pay-layout">
+      <div class="pay-main">
+        <section class="panel pay-card" id="pay-form" aria-labelledby="pay-form-title">
+          <div class="panel__head">
+            <h2 class="panel__title" id="pay-form-title">Podsumowanie płatności</h2>
+          </div>
+
+          <div class="pay-context" id="pay-context" hidden></div>
+          <p class="notice pay-notice" id="pay-listing-notice" role="status" hidden></p>
+
+          <div class="field pay-field" id="pay-field">
+            <div class="pay-field__head">
+              <label class="field__label pay-field__label" for="pay-amount-input">Kwota transakcji<span class="visually-hidden" id="pay-amount-label-unit"> w PLN</span></label>
+              <div class="pay-unit" role="radiogroup" aria-label="Jednostka kwoty" id="pay-unit">
+                <label class="pay-unit__opt"><input class="pay-unit__input" type="radio" name="pay-unit" id="pay-unit-pln" value="pln" checked><span class="pay-unit__text">PLN</span></label>
+                <label class="pay-unit__opt"><input class="pay-unit__input" type="radio" name="pay-unit" id="pay-unit-sc" value="sc"><span class="pay-unit__text">SC</span></label>
+              </div>
+            </div>
+            <div class="pay-amount">
+              <input class="input pay-amount__input" id="pay-amount-input" name="amount" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="np. 192,31" aria-describedby="pay-convert pay-amount-hint pay-amount-error">
+              <span class="pay-amount__unit" id="pay-amount-unit" aria-hidden="true">PLN</span>
+            </div>
+            <p class="pay-convert" id="pay-convert" hidden></p>
+            <p class="lform__hint" id="pay-amount-hint"></p>
+            <p class="field-error" id="pay-amount-error" hidden></p>
+          </div>
+
+          <dl class="pay-summary" id="pay-summary">
+            <div class="pay-summary__row">
+              <dt>Kwota transakcji</dt>
+              <dd class="pay-val"><span class="pay-val__main" id="pay-amount">—</span><span class="pay-val__sc" hidden><span class="visually-hidden">, czyli </span><span id="pay-amount-sc"></span></span></dd>
+            </div>
+            <div class="pay-summary__row">
+              <dt>Prowizja Swap it <span class="pay-summary__rate" id="pay-rate"></span></dt>
+              <dd class="pay-val"><span class="pay-val__main" id="pay-fee">—</span><span class="pay-val__sc" hidden><span class="visually-hidden">, czyli </span><span id="pay-fee-sc"></span></span></dd>
+            </div>
+            <div class="pay-summary__row pay-summary__row--total">
+              <dt>Do zapłaty</dt>
+              <dd class="pay-val"><span class="pay-val__main" id="pay-total">—</span><span class="pay-val__sc" hidden><span class="visually-hidden">, czyli </span><span id="pay-total-sc"></span></span></dd>
+            </div>
+            <div class="pay-summary__row pay-summary__row--wallet">
+              <dt>Twoje saldo</dt>
+              <dd class="pay-val" id="pay-balance" aria-busy="true"><span class="sk sk--amount" aria-hidden="true"></span><span class="visually-hidden">Wczytywanie salda…</span></dd>
+            </div>
+            <div class="pay-summary__row pay-summary__row--after">
+              <dt>Saldo po płatności</dt>
+              <dd class="pay-val" id="pay-after-cell"><span class="pay-val__main" id="pay-balance-after">—</span><span class="pay-val__sc" hidden><span class="visually-hidden">, czyli </span><span id="pay-balance-after-sc"></span></span></dd>
+            </div>
+          </dl>
+          <p class="pay-rate-note" id="pay-rate-note">
+            <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>
+            <span>Przelicznik: 1&nbsp;PLN = 13&nbsp;SC. Rozliczenie w pełnych SC, kwoty w PLN są przybliżone do grosza.</span>
+          </p>
+
+          <div class="notice pay-funds" id="pay-funds" hidden></div>
+
+          <div class="pay-actions">
+            <button class="btn btn--primary pay-submit" type="button" id="pay-submit" disabled aria-describedby="pay-submit-note">Symuluj płatność</button>
+            <p class="pay-actions__note" id="pay-submit-note">Bez pobierania Swapcoinów – zobaczysz tylko podgląd.</p>
+          </div>
+        </section>
+
+        <section class="panel pay-card pay-done" id="pay-done" aria-labelledby="pay-done-title" hidden>
+          <span class="pay-done__icon" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          </span>
+          <h2 class="pay-done__title" id="pay-done-title" tabindex="-1">Symulacja zakończona</h2>
+          <p class="pay-done__lead">Swapcoiny nie zostały pobrane – to podgląd płatności.</p>
+          <dl class="pay-receipt">
+            <div class="pay-receipt__row"><dt>Kwota</dt><dd class="pay-val"><span class="pay-val__main" id="pay-done-amount"></span><span class="pay-val__sc"><span class="visually-hidden">, czyli </span><span id="pay-done-amount-sc"></span></span></dd></div>
+            <div class="pay-receipt__row"><dt>Prowizja Swap it <span id="pay-done-rate"></span></dt><dd class="pay-val"><span class="pay-val__main" id="pay-done-fee"></span><span class="pay-val__sc"><span class="visually-hidden">, czyli </span><span id="pay-done-fee-sc"></span></span></dd></div>
+            <div class="pay-receipt__row pay-receipt__row--total"><dt>Razem</dt><dd class="pay-val"><span class="pay-val__main" id="pay-done-total"></span><span class="pay-val__sc"><span class="visually-hidden">, czyli </span><span id="pay-done-total-sc"></span></span></dd></div>
+            <div class="pay-receipt__row"><dt>Saldo po płatności</dt><dd class="pay-val"><span class="pay-val__main" id="pay-done-after"></span><span class="pay-val__sc" id="pay-done-after-sc-wrap"><span class="visually-hidden">, czyli </span><span id="pay-done-after-sc"></span></span></dd></div>
+          </dl>
+          <p class="pay-done__note">Przelicznik: 1&nbsp;PLN = 13&nbsp;SC – kwoty w PLN przybliżone do grosza.</p>
+          <div class="pay-done__actions">
+            <button class="btn btn--primary" type="button" id="pay-change">Zmień kwotę</button>
+            <a class="btn btn--ghost" id="pay-done-back" href="#" hidden>Wróć do ogłoszenia</a>
+          </div>
+        </section>
+      </div>
+
+      <aside class="pay-side" aria-labelledby="pay-tiers-title">
+        <section class="panel pay-card pay-tiers-card">
+          <div class="panel__head">
+            <h2 class="panel__title" id="pay-tiers-title">Prowizja Swap it</h2>
+          </div>
+          <p class="panel__lead">Stawka zależy od wartości transakcji – im wyższa kwota, tym niższy procent.</p>
+
+          <div class="pay-tiers" id="pay-tiers">
+            <span class="pay-tiers__marker" id="pay-tiers-marker" aria-hidden="true"></span>
+            <table class="pay-table" id="commission-table">
+              <caption>Stawki prowizji</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Wartość transakcji</th>
+                  <th scope="col">Stawka</th>
+                  <th scope="col">Przykład</th>
+                </tr>
+              </thead>
+              <tbody id="pay-tiers-body"></tbody>
+            </table>
+          </div>
+          <p class="pay-tiers__foot" id="pay-tiers-foot"></p>
+          <p class="pay-calc" id="pay-calc"></p>
+          <p class="visually-hidden" id="pay-tier-live" aria-live="polite"></p>
+
+          <details class="pay-more" id="pay-more">
+            <summary class="pay-more__summary">
+              <span>Dowiedz się więcej o prowizjach</span>
+              <svg class="icon pay-more__chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="pay-more__body">
+              <h3>Kto płaci prowizję?</h3>
+              <p>Osoba, która płaci za pomoc lub rzecz. Prowizję doliczamy do ceny, więc wykonawca zawsze dostaje pełną kwotę z ogłoszenia.</p>
+              <h3>Jak ją liczymy?</h3>
+              <p>Całą kwotę mnożymy przez stawkę progu, do którego należy. <span id="pay-more-example"></span></p>
+              <h3>Zaokrąglenie</h3>
+              <p>Portfel trzyma tylko pełne Swapcoiny, więc prowizję zaokrąglamy do pełnych SC – połówki w górę.</p>
+              <h3>Kwoty w złotówkach</h3>
+              <p id="pay-more-pln"></p>
+              <h3>Kwoty powyżej <span id="pay-more-cap"></span></h3>
+              <p id="pay-more-above"></p>
+              <h3>To jest symulacja</h3>
+              <p>Prowizja nie jest jeszcze pobierana. Ten ekran pokazuje, jak będzie wyglądać płatność – nic nie znika z Twojego portfela.</p>
+            </div>
+          </details>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer container">
+    <p>Swap it – nie marnuj czasu, umiejętności ani rzeczy. Pomagajmy sobie po sąsiedzku.</p>
+  </footer>
+</body>
+</html>
