@@ -102,6 +102,24 @@ final class AuthTest extends HttpServerTestCase
         $this->assertSame(403, $s);
     }
 
+    public function testLoginWithNonJsonContentTypeIs415(): void
+    {
+        $this->register();
+        foreach (['text/plain', 'application/x-www-form-urlencoded', ''] as $type) {
+            [$s, $b] = $this->callRaw('POST', '/api/auth/login', '{"email":"a@b.pl","password":"x"}', ['Content-Type' => $type]);
+            $this->assertSame(415, $s, "type '$type'");
+            $this->assertSame('unsupported_media_type', $b['error']['code']);
+        }
+    }
+
+    public function testJsonContentTypeWithCharsetAndEmptyBodiesAreAccepted(): void
+    {
+        [$s] = $this->callRaw('POST', '/api/auth/login', '{"email":"nobody@example.pl","password":"x"}', ['Content-Type' => 'application/json; charset=utf-8']);
+        $this->assertSame(401, $s);
+        [$s] = $this->callRaw('POST', '/api/auth/logout', null, ['Content-Type' => 'text/plain']);
+        $this->assertNotSame(415, $s); // empty-body writes need no content type
+    }
+
     public function testValidCsrfTokenPassesTheGuard(): void
     {
         [, $body] = $this->register();

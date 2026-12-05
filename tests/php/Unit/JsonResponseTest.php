@@ -19,6 +19,18 @@ final class JsonResponseTest extends TestCase
     }
 
     #[RunInSeparateProcess]
+    public function testUnencodableBodyThrows(): void
+    {
+        $this->expectException(\JsonException::class);
+        ob_start();
+        try {
+            JsonResponse::ok(["bad" => "\xB1\x31"])->send();
+        } finally {
+            ob_end_clean();
+        }
+    }
+
+    #[RunInSeparateProcess]
     public function testOkSendsJsonBody(): void
     {
         ob_start();

@@ -16,6 +16,7 @@ try {
     $request = Request::fromGlobals();
     SessionGuard::resume();
     Csrf::verify($request); // before routing: a bad token is 403 even for unknown routes
+    $request->assertJsonContentType();
     $response = $router->dispatch($request);
 } catch (ApiException $e) {
     $response = JsonResponse::error($e->errorCode(), $e->getMessage(), $e->status(), $e->fields());

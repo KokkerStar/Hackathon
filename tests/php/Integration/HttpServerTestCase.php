@@ -66,9 +66,19 @@ abstract class HttpServerTestCase extends TestCase
     /** @return array{int,array,array<string,string>} status, decoded body, headers */
     protected function call(string $method, string $path, ?array $body = null, array $headers = []): array
     {
+        return $this->callRaw($method, $path, $body === null ? null : json_encode($body), $headers);
+    }
+
+    /** @return array{int,array,array<string,string>} like call(), but with a raw body string and overridable headers (e.g. Content-Type) */
+    protected function callRaw(string $method, string $path, ?string $rawBody, array $headers = []): array
+    {
         $ch = curl_init('http://127.0.0.1:' . self::$port . $path);
-        $hdr = ['Accept: application/json', 'Content-Type: application/json'];
+        $merged = ['Accept' => 'application/json', 'Content-Type' => 'application/json'];
         foreach ($headers as $k => $v) {
+            $merged[$k] = $v;
+        }
+        $hdr = [];
+        foreach ($merged as $k => $v) {
             $hdr[] = "$k: $v";
         }
         curl_setopt_array($ch, [
@@ -78,7 +88,7 @@ abstract class HttpServerTestCase extends TestCase
             CURLOPT_HTTPHEADER => $hdr,
             CURLOPT_COOKIEJAR => $this->jar,
             CURLOPT_COOKIEFILE => $this->jar,
-            CURLOPT_POSTFIELDS => $body === null ? null : json_encode($body),
+            CURLOPT_POSTFIELDS => $rawBody,
         ]);
         $raw = (string) curl_exec($ch);
         $status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);

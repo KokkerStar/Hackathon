@@ -25,17 +25,49 @@ final class SessionGuard
         if (session_status() === PHP_SESSION_ACTIVE) {
             return;
         }
-        $host = strtolower((string) preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST'] ?? 'localhost'));
-        $local = in_array($host, ['localhost', '127.0.0.1'], true);
+        ini_set('session.use_strict_mode', '1');
         session_name(self::cookieName());
         session_set_cookie_params([
             'lifetime' => 0,
             'path' => '/',
-            'secure' => !$local,
+            'secure' => self::useSecureCookie(),
             'httponly' => true,
             'samesite' => 'Lax',
         ]);
         session_start();
+    }
+
+    /**
+     * Secure flag follows the real request scheme, so plain-http LAN access keeps its session.
+     * SESSION_SECURE=0/1 overrides; X-Forwarded-Proto is honoured only with TRUST_PROXY=1.
+     */
+    public static function useSecureCookie(): bool
+    {
+        $override = self::env('SESSION_SECURE');
+        if ($override === '0' || $override === '1') {
+            return $override === '1';
+        }
+        $https = strtolower((string) ($_SERVER['HTTPS'] ?? ''));
+        if ($https === 'on' || $https === '1') {
+            return true;
+        }
+        if (strtolower((string) ($_SERVER['REQUEST_SCHEME'] ?? '')) === 'https' || (string) ($_SERVER['SERVER_PORT'] ?? '') === '443') {
+            return true;
+        }
+        if (self::env('TRUST_PROXY') === '1') {
+            $proto = strtolower(trim(explode(',', (string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''))[0]));
+
+            return $proto === 'https';
+        }
+
+        return false;
+    }
+
+    private static function env(string $name): ?string
+    {
+        $v = getenv($name);
+
+        return $v === false ? null : (string) $v;
     }
 
     public static function cookieName(): string

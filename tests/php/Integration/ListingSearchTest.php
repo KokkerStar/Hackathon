@@ -144,6 +144,19 @@ final class ListingSearchTest extends TestCase
         }
     }
 
+    public function testExactCityFilterOmitsDistance(): void
+    {
+        $krk = $this->cityId('Kraków');
+        $b = $this->ok("/api/listings?city_id=$krk&per_page=50");
+        $this->assertGreaterThan(0, $b['total']);
+        foreach ($b['items'] as $i) {
+            $this->assertSame($krk, $i['city']['id']);
+            $this->assertArrayNotHasKey('distance_km', $i);
+        }
+        $b = $this->ok("/api/listings?city_id=$krk&radius_km=20&per_page=50");
+        $this->assertArrayHasKey('distance_km', $b['items'][0]);
+    }
+
     public function testDistanceSortAscending(): void
     {
         $krk = $this->cityId('Kraków');

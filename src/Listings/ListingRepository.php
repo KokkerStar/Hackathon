@@ -30,7 +30,8 @@ final class ListingRepository
         }
 
         $q = (new ListingQueryBuilder())->build($f, $viewerId, $origin ?: null);
-        $withDistance = $f->hasOrigin();
+        // An exact-city filter (no radius, no coordinates) puts every result at distance 0: don't report a distance then.
+        $withDistance = $f->hasOrigin() && ($f->radiusKm !== null || $f->lat !== null);
 
         $st = $pdo->prepare($q['sql']);
         $st->execute($q['params']);

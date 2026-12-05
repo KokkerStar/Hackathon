@@ -28,10 +28,10 @@ final class Validator
             return $this->fail($field, 'Pole jest wymagane');
         }
         if ($len < $min) {
-            return $this->fail($field, "Minimum $min znaki");
+            return $this->fail($field, "Minimum $min " . self::plural($min));
         }
         if ($len > $max) {
-            return $this->fail($field, "Maksimum $max znaków");
+            return $this->fail($field, "Maksimum $max " . self::plural($max));
         }
 
         return $value;
@@ -100,6 +100,18 @@ final class Validator
         if ($this->errors) {
             throw new ApiException(422, 'validation_failed', 'Dane są nieprawidłowe.', $this->errors);
         }
+    }
+
+    /** Polish plural of "znak" for N: 1 znak; 2-4, 22-24, ... znaki; otherwise znaków. */
+    private static function plural(int $n): string
+    {
+        if ($n === 1) {
+            return 'znak';
+        }
+        $last = $n % 10;
+        $tens = $n % 100;
+
+        return ($last >= 2 && $last <= 4 && ($tens < 12 || $tens > 14)) ? 'znaki' : 'znaków';
     }
 
     private function fail(string $field, string $message): null

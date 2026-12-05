@@ -64,6 +64,18 @@ final class Request
         return $this->query;
     }
 
+    /** Writes with a body must be JSON: blocks cross-site form posts (text/plain, urlencoded) from reaching the API. */
+    public function assertJsonContentType(): void
+    {
+        if (!in_array($this->method(), ['POST', 'PUT', 'PATCH', 'DELETE'], true) || $this->rawBody === '') {
+            return;
+        }
+        $type = strtolower(trim(explode(';', (string) $this->header('Content-Type'))[0]));
+        if ($type !== 'application/json') {
+            throw new ApiException(415, 'unsupported_media_type', 'Treść żądania musi mieć typ application/json.');
+        }
+    }
+
     public function json(): array
     {
         $data = json_decode($this->rawBody, true);
