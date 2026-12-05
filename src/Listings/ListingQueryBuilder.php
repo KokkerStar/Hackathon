@@ -11,9 +11,9 @@ final class ListingQueryBuilder
     private const ORDER = [
         'popular' => 'l.score DESC, l.created_at DESC, l.id DESC',
         'newest' => 'l.created_at DESC, l.id DESC',
-        'distance' => 'distance_km ASC, l.score DESC',
-        'price_asc' => 'COALESCE(l.price_amount, 0) ASC, l.score DESC',
-        'price_desc' => 'COALESCE(l.price_amount, 0) DESC, l.score DESC',
+        'distance' => 'distance_km ASC, l.score DESC, l.id DESC',
+        'price_asc' => 'COALESCE(l.price_amount, 0) ASC, l.score DESC, l.id DESC',
+        'price_desc' => 'COALESCE(l.price_amount, 0) DESC, l.score DESC, l.id DESC',
     ];
 
     /** @var array<string,mixed> */

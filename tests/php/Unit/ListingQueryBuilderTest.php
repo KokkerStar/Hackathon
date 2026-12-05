@@ -56,14 +56,14 @@ final class ListingQueryBuilderTest extends TestCase
     public function testCityOriginComesFromArgument(): void
     {
         $r = $this->build(['city_id' => '2', 'radius_km' => '10', 'sort' => 'distance'], null, ['lat' => 50.06, 'lng' => 19.94]);
-        $this->assertStringContainsString('ORDER BY distance_km ASC, l.score DESC', $r['sql']);
+        $this->assertStringContainsString('ORDER BY distance_km ASC, l.score DESC, l.id DESC', $r['sql']);
     }
 
     public function testSortWhitelist(): void
     {
         $this->assertStringContainsString('ORDER BY l.created_at DESC, l.id DESC', $this->build(['sort' => 'newest'])['sql']);
-        $this->assertStringContainsString('ORDER BY COALESCE(l.price_amount, 0) ASC, l.score DESC', $this->build(['sort' => 'price_asc'])['sql']);
-        $this->assertStringContainsString('ORDER BY COALESCE(l.price_amount, 0) DESC, l.score DESC', $this->build(['sort' => 'price_desc'])['sql']);
+        $this->assertStringContainsString('ORDER BY COALESCE(l.price_amount, 0) ASC, l.score DESC, l.id DESC', $this->build(['sort' => 'price_asc'])['sql']);
+        $this->assertStringContainsString('ORDER BY COALESCE(l.price_amount, 0) DESC, l.score DESC, l.id DESC', $this->build(['sort' => 'price_desc'])['sql']);
         $this->assertStringContainsString('ORDER BY l.score DESC, l.created_at DESC, l.id DESC', $this->build([])['sql']);
     }
 

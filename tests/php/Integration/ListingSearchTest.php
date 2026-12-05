@@ -86,6 +86,34 @@ final class ListingSearchTest extends TestCase
         $this->assertSame([], array_intersect(array_column($p1['items'], 'id'), array_column($p2['items'], 'id')));
     }
 
+    /** Walks every page of a listing query; returns all ids in page order and the reported total. */
+    private function collectAllPages(string $query, int $perPage): array
+    {
+        $ids = [];
+        $total = null;
+        for ($page = 1; $page <= 100; $page++) {
+            $b = $this->ok("/api/listings?$query&per_page=$perPage&page=$page");
+            $total ??= $b['total'];
+            if ($b['items'] === []) {
+                break;
+            }
+            array_push($ids, ...array_column($b['items'], 'id'));
+        }
+
+        return [$ids, $total];
+    }
+
+    public function testPaginationIsStableWhenSortKeysTie(): void
+    {
+        $krk = $this->cityId('Kraków');
+        foreach (["city_id=$krk&sort=distance", 'sort=price_asc'] as $query) {
+            [$ids, $total] = $this->collectAllPages($query, 3);
+            $this->assertGreaterThan(3, $total, $query);
+            $this->assertSame(count($ids), count(array_unique($ids)), "duplicate ids across pages for $query");
+            $this->assertCount($total, $ids, "union of pages must equal total for $query");
+        }
+    }
+
     public function testTypeFilter(): void
     {
         $b = $this->ok('/api/listings?type=need&per_page=50');
