@@ -12,7 +12,9 @@ final class Router
     /** Handlers receive (Request $request, array $params) and return JsonResponse. */
     public function add(string $method, string $pattern, callable $handler): void
     {
-        $regex = preg_replace('#\{(\w+)\}#', '(?P<$1>\d+)', $pattern);
+        // {key} matches a slug (e.g. a quest key); every other placeholder is numeric.
+        $regex = preg_replace('#\{key\}#', '(?P<key>[a-z_]+)', $pattern);
+        $regex = preg_replace('#\{(\w+)\}#', '(?P<$1>\d+)', $regex);
         $this->routes[] = [strtoupper($method), '#^' . $regex . '$#', $handler];
     }
 
