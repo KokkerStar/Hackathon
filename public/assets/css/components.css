@@ -275,6 +275,7 @@
   animation: rise-in 360ms var(--ease) both;
   animation-delay: calc(var(--i, 0) * 40ms);
 }
+.card.is-entered { animation: none; }
 .card::before {
   content: "";
   position: absolute;

@@ -179,6 +179,8 @@ function renderItems(items, first) {
       state.items.push(item);
       const card = listingCard(item, { onVote: onCardVote, onTake: onCardTake });
       card.style.setProperty('--i', String(Math.min(i, 8)));
+      // Once the entrance is over, drop it so re-inserting the node (reorder) can never replay it.
+      card.addEventListener('animationend', (e) => { if (e.target === card && e.animationName === 'rise-in') card.classList.add('is-entered'); });
       els.results.append(card);
     });
 }
@@ -194,12 +196,15 @@ function onCardVote(item) {
   const card = cardEl(item.id);
   const focused = card?.contains(document.activeElement) ? document.activeElement : null;
   flip(els.results, () => {
-    for (const it of next) {
-      const el = cardEl(it.id);
-      if (el) els.results.append(el);
+    if (!card) return;
+    // Move only the changed card: before its new successor, or after the last card.
+    const at = next.findIndex((i) => i.id === item.id);
+    const successor = next.slice(at + 1).map((i) => cardEl(i.id)).find(Boolean);
+    if (successor) els.results.insertBefore(card, successor);
+    else {
+      const lastCard = [...els.results.querySelectorAll('.card[data-id]')].pop();
+      if (lastCard !== card) lastCard.after(card);
     }
-    // keep load-more retry / skeletons at the end
-    els.results.querySelectorAll('.load-more-error, .card--skeleton').forEach((el) => els.results.append(el));
   });
   focused?.focus({ preventScroll: true });
 }
