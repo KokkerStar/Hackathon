@@ -199,12 +199,21 @@ final class ListingSearchTest extends TestCase
         $this->assertNotContains($id, array_column($b['items'], 'id'));
     }
 
-    public function testPriceMaxZeroOnlyFreeAndExchange(): void
+    public function testPriceMaxZeroOnlyFree(): void
     {
         $b = $this->ok('/api/listings?price_max=0&per_page=50');
         $this->assertGreaterThan(0, $b['total']);
         foreach ($b['items'] as $i) {
-            $this->assertContains($i['price_type'], ['free', 'exchange']);
+            $this->assertSame('free', $i['price_type']);
+        }
+    }
+
+    public function testRetiredPriceTypeFilterRejected(): void
+    {
+        foreach (['exchange', 'negotiable', 'free,exchange'] as $value) {
+            $r = $this->get('/api/listings?price_type=' . rawurlencode($value));
+            $this->assertSame(422, $r['status'], $value);
+            $this->assertArrayHasKey('price_type', $r['body']['error']['fields']);
         }
     }
 

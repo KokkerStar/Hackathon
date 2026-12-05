@@ -97,15 +97,22 @@ final class ListingFiltersTest extends TestCase
 
     public function testCommaSeparatedLists(): void
     {
-        $f = ListingFilters::fromQuery(['category' => '1,4', 'price_type' => 'free%2Cexchange']);
+        $f = ListingFilters::fromQuery(['category' => '1,4', 'price_type' => 'free%2Cfixed']);
         $this->assertSame([1, 4], $f->categoryIds);
-        $this->assertSame(['free', 'exchange'], $f->priceTypes);
+        $this->assertSame(['free', 'fixed'], $f->priceTypes);
     }
 
     public function testInvalidListValuesRejected(): void
     {
         $this->assertArrayHasKey('price_type', $this->fields(['price_type' => 'free,gold']));
         $this->assertArrayHasKey('category', $this->fields(['category' => '1,x']));
+    }
+
+    public function testRetiredPriceTypesRejected(): void
+    {
+        foreach (['exchange', 'negotiable', 'free,exchange', 'fixed,negotiable'] as $value) {
+            $this->assertArrayHasKey('price_type', $this->fields(['price_type' => $value]), $value);
+        }
     }
 
     public function testInvalidDateRejected(): void

@@ -55,7 +55,7 @@ final class CompletionService
                 throw new ApiException(409, 'not_completable', 'Tego zlecenia nie można teraz potwierdzić.');
             }
 
-            $paid = in_array($row['price_type'], ['fixed', 'negotiable'], true) && $row['price_amount'] !== null;
+            $paid = $row['price_type'] === 'fixed' && $row['price_amount'] !== null;
             $amount = $paid ? (int) $row['price_amount'] : 0;
             $title = (string) $row['title'];
 

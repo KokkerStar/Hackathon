@@ -40,7 +40,7 @@ final class TakeoverService
             $st = $pdo->prepare('SELECT user_id, type, price_type, price_amount FROM listings WHERE id = ?');
             $st->execute([$listingId]);
             $l = $st->fetch();
-            if ($l['price_amount'] !== null && in_array($l['price_type'], ['fixed', 'negotiable'], true)) {
+            if ($l['price_amount'] !== null && $l['price_type'] === 'fixed') {
                 // The payer must be able to cover the price now: the taker for an offer, the author for a need.
                 // CompletionService re-checks (and debits) at confirmation time.
                 $wallet = new WalletService($pdo);

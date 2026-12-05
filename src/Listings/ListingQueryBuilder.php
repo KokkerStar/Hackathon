@@ -59,10 +59,6 @@ final class ListingQueryBuilder
         if ($f->priceTypes) {
             $where[] = 'l.price_type IN (' . $this->bindList($f->priceTypes) . ')';
         }
-        if ($f->priceMin !== null || $f->priceMax !== null) {
-            // Negotiable listings without an amount have no price to compare, so a price range excludes them.
-            $where[] = "(l.price_amount IS NOT NULL OR l.price_type IN ('free', 'exchange'))";
-        }
         if ($f->priceMin !== null) {
             $where[] = 'COALESCE(l.price_amount, 0) >= ' . $this->bind($f->priceMin);
         }

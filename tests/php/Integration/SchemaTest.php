@@ -33,6 +33,15 @@ final class SchemaTest extends TestCase
         self::$pdo->rollBack();
     }
 
+    public function testSeedHasOnlyFreeAndFixedListings(): void
+    {
+        $types = self::$pdo->query('SELECT DISTINCT price_type FROM listings ORDER BY price_type')->fetchAll(PDO::FETCH_COLUMN);
+        sort($types);
+        $this->assertSame(['fixed', 'free'], $types);
+        $this->assertSame(0, (int) self::$pdo->query("SELECT COUNT(*) FROM listings WHERE price_type = 'fixed' AND (price_amount IS NULL OR price_amount <= 0)")->fetchColumn());
+        $this->assertSame(0, (int) self::$pdo->query("SELECT COUNT(*) FROM listings WHERE price_type = 'free' AND price_amount IS NOT NULL")->fetchColumn());
+    }
+
     public function testTablesExist(): void
     {
         $tables = self::$pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
@@ -133,7 +142,7 @@ final class SchemaTest extends TestCase
         $qualifying = "SELECT 1 FROM takeovers t JOIN listings l ON l.id = t.listing_id
                 JOIN users c ON c.id = IF(t.user_id = u.id, l.user_id, t.user_id)
                 WHERE t.completed_at IS NOT NULL AND (t.user_id = u.id OR l.user_id = u.id)
-                  AND l.price_type IN ('fixed', 'negotiable') AND l.price_amount > 0
+                  AND l.price_type = 'fixed' AND l.price_amount > 0
                   AND c.id <> u.referred_by AND (c.referred_by IS NULL OR c.referred_by <> u.referred_by)";
         $this->assertSame([], $q(
             "SELECT u.id FROM users u WHERE u.referral_rewarded_at IS NOT NULL AND NOT EXISTS ($qualifying AND t.completed_at = u.referral_rewarded_at)"
@@ -169,7 +178,7 @@ final class SchemaTest extends TestCase
         $this->assertSame([], $q(
             "SELECT l.id FROM takeovers t JOIN listings l ON l.id = t.listing_id
              JOIN users p ON p.id = IF(l.type = 'offer', t.user_id, l.user_id)
-             WHERE t.completed_at IS NULL AND l.price_amount IS NOT NULL AND l.price_type IN ('fixed', 'negotiable')
+             WHERE t.completed_at IS NULL AND l.price_amount IS NOT NULL AND l.price_type = 'fixed'
                AND p.sc_balance < l.price_amount"
         ), 'open priced takeovers must be affordable for the payer');
         // The live demo takes need 51 („reinstalacja Windowsa”): its author must be able to pay.

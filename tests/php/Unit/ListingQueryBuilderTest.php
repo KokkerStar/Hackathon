@@ -69,7 +69,7 @@ final class ListingQueryBuilderTest extends TestCase
 
     public function testPriceAndDateFilters(): void
     {
-        $r = $this->build(['price_max' => '0', 'price_type' => 'free,exchange', 'available_from' => '2026-12-10', 'available_to' => '2026-12-12']);
+        $r = $this->build(['price_max' => '0', 'price_type' => 'free,fixed', 'available_from' => '2026-12-10', 'available_to' => '2026-12-12']);
         $this->assertStringContainsString('COALESCE(l.price_amount, 0) <=', $r['sql']);
         $this->assertStringContainsString('l.price_type IN (', $r['sql']);
         $this->assertStringContainsString('l.available_from IS NULL OR l.available_from <=', $r['sql']);
