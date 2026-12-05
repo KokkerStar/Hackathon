@@ -80,7 +80,7 @@ final class ListingQueryBuilder
             . 'l.available_to, l.upvotes, l.downvotes, l.score, l.created_at, l.status, '
             . 'c.id AS category_id, c.name AS category_name, c.icon AS category_icon, '
             . 'ci.id AS city_id, ci.name AS city_name, u.display_name AS author_name, '
-            . 'COALESCE(v.value, 0) AS my_vote';
+            . 'COALESCE(v.value, 0) AS my_vote, (sv.listing_id IS NOT NULL) AS is_saved';
 
         if ($point !== null) {
             $select .= ', ' . $this->distanceExpr($point) . ' AS distance_km';
@@ -98,7 +98,8 @@ final class ListingQueryBuilder
             . ' JOIN categories c ON c.id = l.category_id'
             . ' JOIN cities ci ON ci.id = l.city_id'
             . ' JOIN users u ON u.id = l.user_id'
-            . ' LEFT JOIN votes v ON v.listing_id = l.id AND v.user_id = ' . $this->bind($viewerId);
+            . ' LEFT JOIN votes v ON v.listing_id = l.id AND v.user_id = ' . $this->bind($viewerId)
+            . ' LEFT JOIN saved_listings sv ON sv.listing_id = l.id AND sv.user_id = ' . $this->bind($viewerId);
         $whereSql = ' WHERE ' . implode(' AND ', $where);
 
         $order = self::ORDER[$f->sort] ?? self::ORDER['popular'];

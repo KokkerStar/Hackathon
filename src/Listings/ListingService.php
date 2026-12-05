@@ -79,6 +79,7 @@ final class ListingService
         try {
             $this->lockOwned($userId, $id);
             $pdo->prepare("UPDATE listings SET status = 'closed' WHERE id = ?")->execute([$id]);
+            $pdo->prepare('DELETE FROM saved_listings WHERE listing_id = ?')->execute([$id]);
             $pdo->commit();
         } catch (\Throwable $e) {
             $pdo->rollBack();

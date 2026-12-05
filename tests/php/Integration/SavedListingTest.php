@@ -230,4 +230,96 @@ final class SavedListingTest extends HttpServerTestCase
         [, $body] = $this->call('GET', '/api/me/saved');
         $this->assertSame([$b, $a], array_column($body['items'], 'id'));
     }
+
+    private function take(int $id, string $csrf): array
+    {
+        return $this->call('POST', "/api/listings/$id/take", [], ['X-CSRF-Token' => $csrf]);
+    }
+
+    private function findItem(array $items, int $id): ?array
+    {
+        foreach ($items as $it) {
+            if ($it['id'] === $id) {
+                return $it;
+            }
+        }
+
+        return null;
+    }
+
+    public function testTakeoverRemovesAllSavesAndEmptiesLists(): void
+    {
+        $id = $this->createListing($this->signUp('owner@saved.test'));
+        $a = $this->signUp('a@saved.test');
+        $this->save($id, $a);
+        $b = $this->signUp('b@saved.test');
+        $this->save($id, $b);
+        $this->assertSame(2, $this->rows($id));
+        $taker = $this->signUp('taker@saved.test');
+        [$s] = $this->take($id, $taker);
+        $this->assertSame(201, $s);
+        $this->assertSame(0, $this->rows($id));
+        foreach (['a@saved.test', 'b@saved.test'] as $email) {
+            file_put_contents($this->jar, '');
+            $this->call('POST', '/api/auth/login', ['email' => $email, 'password' => 'tajnehaslo1']);
+            [, $body] = $this->call('GET', '/api/me/saved');
+            $this->assertSame([], $body['items']);
+        }
+    }
+
+    public function testCloseRemovesSaves(): void
+    {
+        $ownerCsrf = $this->signUp('owner@saved.test');
+        $id = $this->createListing($ownerCsrf);
+        $this->signUp('saver@saved.test');
+        $this->assertSame(0, $this->rows($id));
+        self::$pdo->exec("INSERT INTO saved_listings (user_id, listing_id) SELECT id, $id FROM users WHERE email = 'saver@saved.test'");
+        $this->assertSame(1, $this->rows($id));
+        file_put_contents($this->jar, '');
+        [, $login] = $this->call('POST', '/api/auth/login', ['email' => 'owner@saved.test', 'password' => 'tajnehaslo1']);
+        [$s] = $this->call('DELETE', "/api/listings/$id", null, ['X-CSRF-Token' => $login['csrf_token']]);
+        $this->assertSame(204, $s);
+        $this->assertSame(0, $this->rows($id));
+    }
+
+    public function testFailedTakeDeletesNothing(): void
+    {
+        $ownerCsrf = $this->signUp('owner@saved.test');
+        $id = $this->createListing($ownerCsrf);
+        $this->signUp('saver@saved.test');
+        self::$pdo->exec("INSERT INTO saved_listings (user_id, listing_id) SELECT id, $id FROM users WHERE email = 'saver@saved.test'");
+        // own listing
+        file_put_contents($this->jar, '');
+        [, $login] = $this->call('POST', '/api/auth/login', ['email' => 'owner@saved.test', 'password' => 'tajnehaslo1']);
+        [$s] = $this->take($id, $login['csrf_token']);
+        $this->assertSame(403, $s);
+        $this->assertSame(1, $this->rows($id));
+        // already taken: re-insert the row after a successful take, a second take must not delete it
+        $this->take($id, $this->signUp('taker@saved.test'));
+        self::$pdo->exec("INSERT INTO saved_listings (user_id, listing_id) SELECT id, $id FROM users WHERE email = 'saver@saved.test'");
+        [$s] = $this->take($id, $this->signUp('second@saved.test'));
+        $this->assertSame(409, $s);
+        $this->assertSame(1, $this->rows($id));
+    }
+
+    public function testIsSavedFlagInListAndDetail(): void
+    {
+        $id = $this->createListing($this->signUp('owner@saved.test'));
+        $saver = $this->signUp('saver@saved.test');
+        $this->save($id, $saver);
+        $check = function (bool $expected) use ($id): void {
+            [, $list] = $this->call('GET', '/api/listings?per_page=100');
+            $item = $this->findItem($list['items'], $id);
+            $this->assertNotNull($item);
+            $this->assertSame($expected, $item['is_saved']);
+            [$s, $detail] = $this->call('GET', "/api/listings/$id");
+            $this->assertSame(200, $s);
+            $this->assertSame($expected, $detail['is_saved']);
+        };
+        $check(true);
+        $this->signUp('other@saved.test');
+        $check(false);
+        file_put_contents($this->jar, '');
+        $check(false);
+    }
 }
