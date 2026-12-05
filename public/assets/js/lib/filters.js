@@ -63,8 +63,8 @@ export function filtersFromSearch(search) {
   }
   f.radiusKm = toInt(get('radius_km'), 1, 200);
   f.priceTypes = [...new Set(list(get('price_type')).filter((t) => PRICE_TYPES.includes(t)))];
-  f.priceMin = toNumber(get('price_min'), 0, 100000);
-  f.priceMax = toNumber(get('price_max'), 0, 100000);
+  f.priceMin = toNumber(get('price_min'), 0, 1300000);
+  f.priceMax = toNumber(get('price_max'), 0, 1300000);
   f.availableFrom = isRealDate(get('available_from')) ? get('available_from') : '';
   f.availableTo = isRealDate(get('available_to')) ? get('available_to') : '';
   f.sort = SORTS.includes(get('sort')) ? get('sort') : 'popular';

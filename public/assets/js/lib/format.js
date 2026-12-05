@@ -10,15 +10,11 @@ export function pluralPl(n, one, few, many) {
   return d >= 2 && d <= 4 && (dd < 12 || dd > 14) ? few : many;
 }
 
-function money(amount) {
-  const n = Number(amount);
-  const hasCents = Math.round(n * 100) % 100 !== 0;
-  const text = n.toLocaleString('pl-PL', {
-    minimumFractionDigits: hasCents ? 2 : 0,
-    maximumFractionDigits: 2,
-    useGrouping: n >= 10000,
-  });
-  return `${text.replace(/ /g, ' ')} zł`;
+/** Whole Swapcoins with pl-PL grouping (always, even for 4 digits) and non-breaking spaces: "1 300 SC". */
+export function formatSc(amount) {
+  const n = Math.round(Number(amount));
+  const text = n.toLocaleString('pl-PL', { maximumFractionDigits: 0, useGrouping: 'always' });
+  return `${text.replace(/[\s\u00a0\u202f]/g, '\u00a0')} SC`;
 }
 
 export function formatPrice({ price_type: type, price_amount: amount }) {
@@ -29,9 +25,9 @@ export function formatPrice({ price_type: type, price_amount: amount }) {
     case 'exchange':
       return 'Wymiana';
     case 'fixed':
-      return hasAmount ? money(amount) : 'Do negocjacji';
+      return hasAmount ? formatSc(amount) : 'Do negocjacji';
     default:
-      return hasAmount ? `ok. ${money(amount)} · do negocjacji` : 'Do negocjacji';
+      return hasAmount ? `ok. ${formatSc(amount)} · do negocjacji` : 'Do negocjacji';
   }
 }
 

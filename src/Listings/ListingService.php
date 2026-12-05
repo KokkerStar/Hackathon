@@ -122,10 +122,10 @@ final class ListingService
             if ($amount === null) {
                 $v->add('price_amount', 'Podaj kwotę');
             } else {
-                $amount = $v->decimal('price_amount', $amount, 0, 100000);
+                $amount = $v->int('price_amount', $amount, 0, 1300000);
             }
         } elseif ($priceType === 'negotiable' && $amount !== null) {
-            $amount = $v->decimal('price_amount', $amount, 0, 100000);
+            $amount = $v->int('price_amount', $amount, 0, 1300000);
         } else {
             $amount = null; // free / exchange never carry an amount
         }
@@ -146,7 +146,7 @@ final class ListingService
             'title' => $title,
             'description' => $description,
             'price_type' => $priceType,
-            'price_amount' => $amount === null ? null : number_format($amount, 2, '.', ''),
+            'price_amount' => $amount,
             'city_id' => $cityId,
             'available_from' => $from,
             'available_to' => $to,

@@ -127,8 +127,8 @@ export function filterPanel({ categories, cities, onChange, onReset, onClose }) 
     if (min === undefined || max === undefined) return;
     onChange({ priceMin: min, priceMax: max });
   }, 400);
-  const priceMin = h('input', { id: 'f-price-min', class: 'input', type: 'number', inputmode: 'decimal', min: 0, max: 100000, step: 1, placeholder: '0', onInput: priceChanged });
-  const priceMax = h('input', { id: 'f-price-max', class: 'input', type: 'number', inputmode: 'decimal', min: 0, max: 100000, step: 1, placeholder: 'bez limitu', onInput: priceChanged });
+  const priceMin = h('input', { id: 'f-price-min', class: 'input', type: 'number', inputmode: 'numeric', min: 0, max: 1300000, step: 1, placeholder: '0', onInput: priceChanged });
+  const priceMax = h('input', { id: 'f-price-max', class: 'input', type: 'number', inputmode: 'numeric', min: 0, max: 1300000, step: 1, placeholder: 'bez limitu', onInput: priceChanged });
   const priceError = h('p', { class: 'field-error', hidden: true, role: 'alert' }, 'Cena „od” jest większa niż „do”.');
 
   // Availability
@@ -166,8 +166,8 @@ export function filterPanel({ categories, cities, onChange, onReset, onClose }) 
         h(
           'div',
           { class: 'field-row' },
-          h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Od (zł)'), priceMin),
-          h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Do (zł)'), priceMax),
+          h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Od (SC)'), priceMin),
+          h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Do (SC)'), priceMax),
         ),
         priceError,
       ),

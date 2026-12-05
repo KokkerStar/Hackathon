@@ -350,7 +350,7 @@ function renderChips() {
   }
   for (const t of f.priceTypes) chip(PRICE_TYPE_LABEL[t], { priceTypes: f.priceTypes.filter((x) => x !== t) });
   if (f.priceMin !== null || f.priceMax !== null) {
-    const label = f.priceMin !== null && f.priceMax !== null ? `${f.priceMin}–${f.priceMax} zł` : f.priceMin !== null ? `od ${f.priceMin} zł` : `do ${f.priceMax} zł`;
+    const label = f.priceMin !== null && f.priceMax !== null ? `${f.priceMin}–${f.priceMax} SC` : f.priceMin !== null ? `od ${f.priceMin} SC` : `do ${f.priceMax} SC`;
     chip(label, { priceMin: null, priceMax: null }, 'tag');
   }
   if (f.availableFrom || f.availableTo) chip(formatDateRange(f.availableFrom || null, f.availableTo || null), { availableFrom: '', availableTo: '' }, 'calendar');

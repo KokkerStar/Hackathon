@@ -1,6 +1,6 @@
 // Client-side mirror of the API's listing limits (src/Listings/ListingService.php). The API stays authoritative.
 
-export const LIMITS = { title: [5, 100], description: [20, 2000], amountMax: 100000 };
+export const LIMITS = { title: [5, 100], description: [20, 2000], amountMax: 1300000 };
 
 export const PRICE_TYPES = [
   ['free', 'Za darmo'],
@@ -9,10 +9,10 @@ export const PRICE_TYPES = [
   ['negotiable', 'Do negocjacji'],
 ];
 
-/** Parses "50", "50,5" or "50.5"; returns NaN for anything else. */
+/** Parses a whole number of Swapcoins ("520"); returns NaN for anything else. */
 export function parseAmount(raw) {
-  const s = String(raw ?? '').trim().replace(',', '.');
-  return /^\d+(\.\d{1,2})?$/.test(s) ? Number(s) : NaN;
+  const s = String(raw ?? '').trim();
+  return /^\d+$/.test(s) ? Number(s) : NaN;
 }
 
 /** Raw amount text that counts for a price type (free/exchange ignore stale text). */
@@ -45,7 +45,7 @@ export function validateListing(v) {
   if (v.price_type === 'fixed' || (v.price_type === 'negotiable' && raw !== '')) {
     const n = parseAmount(raw);
     if (raw === '') errors.price_amount = 'Podaj kwotę';
-    else if (Number.isNaN(n) || n > LIMITS.amountMax) errors.price_amount = `Kwota od 0 do ${LIMITS.amountMax} zł`;
+    else if (Number.isNaN(n) || n > LIMITS.amountMax) errors.price_amount = 'Kwota od 0 do 1 300 000 SC (liczba całkowita)';
   }
   if (!v.city_id) errors.city_id = 'Wybierz miasto z listy';
   if (v.available_from && v.available_to && v.available_to < v.available_from) {

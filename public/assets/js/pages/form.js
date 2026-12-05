@@ -134,7 +134,7 @@ function renderForm(listing) {
       'div',
       { class: 'field', id: 'amount-field', hidden: !showsAmount(priceType) },
       h('label', { class: 'field__label', id: 'price_amount-label', for: 'price_amount' }, amountLabel(priceType)),
-      h('input', { class: 'input', id: 'price_amount', name: 'price_amount', type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: '0', value: amountVal === '' ? '' : String(amountVal).replace('.', ','), 'aria-describedby': 'price_amount-error' }),
+      h('input', { class: 'input', id: 'price_amount', name: 'price_amount', type: 'text', inputmode: 'numeric', step: 1, max: 1300000, autocomplete: 'off', placeholder: '0', value: amountVal === '' ? '' : String(amountVal), 'aria-describedby': 'price_amount-error' }),
       errorSlot('price_amount'),
     ),
     h(
@@ -169,7 +169,7 @@ function renderForm(listing) {
 /* ---------- behaviour ---------- */
 
 const showsAmount = (pt) => pt === 'fixed' || pt === 'negotiable';
-const amountLabel = (pt) => (pt === 'negotiable' ? 'Kwota orientacyjna (zł, opcjonalnie)' : 'Kwota (zł)');
+const amountLabel = (pt) => (pt === 'negotiable' ? 'Kwota orientacyjna (SC, opcjonalnie)' : 'Kwota (SC)');
 
 function cityIdFromInput() {
   const typed = form.elements.city.value.trim().toLocaleLowerCase('pl');
