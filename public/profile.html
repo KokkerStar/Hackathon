@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Profil i Swapcoiny – Swap it</title>
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Twój portfel Swapcoinów, zadania tygodniowe, polecenia i dane profilu w Swap it.">
+  <meta name="theme-color" content="#1f5c43" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121815" media="(prefers-color-scheme: dark)">
+  <link rel="preload" href="assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/layout.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <script type="module" src="assets/js/pages/profile.js"></script>
+</head>
+<body class="page-profile" data-requires-auth>
+  <a class="skip-link" href="#main">Przejdź do treści</a>
+  <header class="site-header" id="site-header">
+    <div class="site-header__inner container"><span class="brand"><span class="brand__name">Swap <em>it</em></span></span></div>
+  </header>
+
+  <main class="container container--narrow" id="main" tabindex="-1">
+    <header class="me-head">
+      <p class="hero__eyebrow">Twoje konto</p>
+      <div class="me-head__row">
+        <h1 class="me-head__title">Profil</h1>
+        <a class="btn btn--ghost btn--sm" href="me.html">Moje ogłoszenia</a>
+      </div>
+      <p class="me-head__lead" id="profile-lead">Swapcoiny, zadania, polecenia i Twoje dane – wszystko w jednym miejscu.</p>
+    </header>
+
+    <nav class="jump-nav" aria-label="Sekcje profilu">
+      <ul>
+        <li><a href="#wallet">Portfel</a></li>
+        <li><a href="#quests">Zadania</a></li>
+        <li><a href="#referral">Polecenia</a></li>
+        <li><a href="#history">Historia</a></li>
+        <li><a href="#profile">Twój profil</a></li>
+      </ul>
+    </nav>
+
+    <div class="profile-sections">
+      <section class="wallet" id="wallet" aria-labelledby="wallet-title">
+        <div class="wallet__main">
+          <h2 class="wallet__title" id="wallet-title">Portfel</h2>
+          <p class="wallet__balance" id="wallet-balance" aria-busy="true"><span class="sk sk--balance" aria-hidden="true"></span><span class="visually-hidden">Wczytywanie salda…</span></p>
+          <p class="wallet__lead">Swapcoiny (SC) to waluta Swap it. Zdobywasz je za aktywność, a płacisz nimi sąsiadom za pomoc i rzeczy. <strong>1 PLN = 13 SC</strong>, zawsze w pełnych monetach.</p>
+        </div>
+        <ul class="wallet__earn" aria-label="Jak zdobyć Swapcoiny">
+          <li><strong>+100 SC</strong> na start</li>
+          <li><strong>+5 SC</strong> za nowe ogłoszenie (do 3 dziennie)</li>
+          <li><strong>+10 SC</strong> za zrealizowane zlecenie</li>
+          <li><strong>+50 SC</strong> za poleconą osobę</li>
+        </ul>
+      </section>
+
+      <section class="panel" id="quests" aria-labelledby="quests-title">
+        <div class="panel__head">
+          <h2 class="panel__title" id="quests-title">Zadania tygodniowe</h2>
+          <p class="panel__meta" id="quests-week"></p>
+        </div>
+        <p class="panel__lead">Wykonaj zadanie i odbierz nagrodę. Zadania tygodniowe odnawiają się w każdy poniedziałek.</p>
+        <div class="quests" id="quests-list" aria-busy="true">
+          <div class="quest quest--skeleton" aria-hidden="true"><div class="sk sk--title"></div><div class="sk sk--line"></div><div class="sk sk--line sk--short"></div></div>
+          <div class="quest quest--skeleton" aria-hidden="true"><div class="sk sk--title"></div><div class="sk sk--line"></div><div class="sk sk--line sk--short"></div></div>
+        </div>
+      </section>
+
+      <section class="panel" id="referral" aria-labelledby="referral-title">
+        <div class="panel__head">
+          <h2 class="panel__title" id="referral-title">Poleć znajomym</h2>
+        </div>
+        <p class="panel__lead">Dostaniesz <strong>50 SC</strong> za każdą osobę, która założy konto z Twoim kodem (do 10 osób w miesiącu).</p>
+        <div class="referral" id="referral-body" aria-busy="true">
+          <div class="sk sk--title" aria-hidden="true"></div>
+        </div>
+        <p class="visually-hidden" id="copy-status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="panel" id="history" aria-labelledby="history-title">
+        <div class="panel__head">
+          <h2 class="panel__title" id="history-title">Historia transakcji</h2>
+          <p class="panel__meta">Ostatnie 30 operacji</p>
+        </div>
+        <div id="history-list" aria-busy="true">
+          <div class="sk sk--line" aria-hidden="true"></div>
+        </div>
+      </section>
+
+      <section class="panel" id="profile" aria-labelledby="profile-title">
+        <div class="panel__head">
+          <h2 class="panel__title" id="profile-title">Twój profil</h2>
+          <p class="panel__meta" id="profile-since"></p>
+        </div>
+        <form class="profile-form" id="profile-form" novalidate aria-busy="true">
+          <div class="field">
+            <label class="field__label" for="pf-display_name">Imię lub pseudonim</label>
+            <input class="input" id="pf-display_name" name="display_name" type="text" autocomplete="nickname" minlength="2" maxlength="60" required aria-describedby="pf-display_name-error" disabled>
+            <p class="field-error" id="pf-display_name-error" hidden></p>
+          </div>
+          <div class="field">
+            <label class="field__label" for="pf-email">Adres e-mail</label>
+            <input class="input" id="pf-email" type="email" readonly aria-describedby="pf-email-hint">
+            <p class="lform__hint" id="pf-email-hint">Adresu e-mail nie można zmienić – służy do logowania.</p>
+          </div>
+          <div class="field">
+            <label class="field__label" for="pf-city_id">Miasto</label>
+            <span class="select-wrap"><select class="input" id="pf-city_id" name="city_id" aria-describedby="pf-city_id-error" disabled><option value="">Nie podaję</option></select><svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+            <p class="field-error" id="pf-city_id-error" hidden></p>
+          </div>
+          <div class="field">
+            <div class="lform__meta">
+              <label class="field__label" for="pf-bio">O mnie <span class="field__optional">(opcjonalnie)</span></label>
+              <span class="counter" id="pf-bio-counter" aria-hidden="true">0/300</span>
+            </div>
+            <textarea class="input" id="pf-bio" name="bio" maxlength="300" rows="4" aria-describedby="pf-bio-hint pf-bio-error" disabled></textarea>
+            <p class="lform__hint" id="pf-bio-hint">Kilka zdań o tym, w czym możesz pomóc. Miasto i co najmniej 20 znaków tutaj zaliczają zadanie „Uzupełnij profil” (+15 SC). Limit 300 znaków.</p>
+            <p class="field-error" id="pf-bio-error" hidden></p>
+          </div>
+          <p class="form-error" id="pf-form-error" role="alert" hidden></p>
+          <div class="lform__actions">
+            <button class="btn btn--primary" type="submit" id="pf-submit" disabled>Zapisz profil</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer container">
+    <p>Swap it – nie marnuj czasu, umiejętności ani rzeczy. Pomagajmy sobie po sąsiedzku.</p>
+  </footer>
+</body>
+</html>
