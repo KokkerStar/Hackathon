@@ -75,7 +75,9 @@ final class ReferralService
         $pairs = [[$payerId, $providerId], [$providerId, $payerId]];
         usort($pairs, fn (array $x, array $y): int => $x[0] <=> $y[0]);
         foreach ($pairs as [$userId, $counterpartyId]) {
-            $st = $this->pdo->prepare('SELECT display_name, referred_by, referral_rewarded_at FROM users WHERE id = ?');
+            // Locking (current) read: under REPEATABLE READ a plain SELECT would still show the snapshot taken
+            // before we waited for a concurrent completion of the same user, and pay the bonus twice.
+            $st = $this->pdo->prepare('SELECT display_name, referred_by, referral_rewarded_at FROM users WHERE id = ? FOR UPDATE');
             $st->execute([$userId]);
             $user = $st->fetch();
             if (!$user || $user['referred_by'] === null || $user['referral_rewarded_at'] !== null) {
@@ -86,8 +88,9 @@ final class ReferralService
                 continue;
             }
             $this->pdo->prepare('UPDATE users SET referral_rewarded_at = NOW() WHERE id = ?')->execute([$userId]);
+            // Current read as well (referrer row is already locked), so the monthly cap cannot be overshot.
             $count = $this->pdo->prepare(
-                "SELECT COUNT(*) FROM sc_transactions WHERE user_id = ? AND kind = 'referral_bonus' AND created_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01')"
+                "SELECT COUNT(*) FROM sc_transactions WHERE user_id = ? AND kind = 'referral_bonus' AND created_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01') FOR UPDATE"
             );
             $count->execute([$referrerId]);
             if ((int) $count->fetchColumn() >= self::REFERRAL_MONTHLY_CAP) {
