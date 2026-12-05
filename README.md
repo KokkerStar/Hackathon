@@ -9,6 +9,16 @@ Funkcje: ogłoszenia typu „oferuję” / „szukam”, wyszukiwarka i filtry (
 | ![Tablica, desktop](docs/screens/tablica-desktop.png) | ![Tablica, telefon](docs/screens/tablica-mobil.png) | ![Filtry](docs/screens/filtry-mobil.png) |
 | ![Ogłoszenie](docs/screens/ogloszenie-mobil.png) | ![Moje](docs/screens/moje-mobil.png) | |
 
+## Swapcoiny (SC)
+
+Wewnętrzna waluta Swap it: **1 PLN = 13 SC**, zawsze pełne monety. Ogłoszenia „za darmo” i „wymiana” nie ruszają salda, a ceny stałe i do negocjacji są podawane w SC.
+
+- **Portfel:** saldo w nagłówku (chip „125 SC”) i na stronie `profile.html` (Portfel, historia ostatnich 30 transakcji). Każda zmiana salda to jeden wpis w księdze, a saldo nigdy nie spada poniżej zera.
+- **Zdobywanie:** +100 SC na start, +5 SC za nowe ogłoszenie (do 3 dziennie), +10 SC dla wykonawcy za zrealizowane zlecenie, +50 SC za poleconą osobę (do 10 w miesiącu).
+- **Zadania:** wystaw 1 ogłoszenie (+20 SC), zrealizuj 1 zlecenie (+30 SC), oceń 3 ogłoszenia (+10 SC) co tydzień oraz jednorazowo uzupełnij profil (+15 SC). Nagrodę odbiera się przyciskiem na stronie Profil.
+- **Polecenia:** każdy ma kod i link `register.html?ref=KOD`; nowa osoba wpisuje kod przy rejestracji, a polecający dostaje 50 SC, gdy ta wystawi pierwsze ogłoszenie.
+- **Realizacja:** po przejęciu płatnego ogłoszenia płacący (przy ofercie przejmujący, przy potrzebie autor) potwierdza wykonanie w „Moje” („Potwierdź realizację”). Wtedy wykonawca dostaje kwotę plus bonus 10 SC. Przy płatnej ofercie przejmujący musi mieć dość SC już w chwili przejęcia.
+
 ## Stos
 
 PHP >= 8.2 bez frameworka (własny router, PDO, sesje), MySQL >= 8.0.16, HTML/CSS/JS bez frameworka i bez bundlera (moduły ES), lokalne czcionki.
@@ -46,7 +56,7 @@ npm install && npm run test:js                             # testy JS (node --te
 npm run test:e2e                                           # E2E w Playwright, telefon 390x844, własna baza swapit_e2e
 ```
 
-Ostatni wynik: PHPUnit 134 testy OK, JS 38/38, E2E 2/2.
+Ostatni wynik: PHPUnit 183 testy OK, JS 53/53, E2E 4/4 (w tym `swapcoins.spec.mjs`).
 
 ## Struktura
 

@@ -1,0 +1,135 @@
+// Swapcoiny end to end on a 390×844 phone: referral → welcome bonus → listing reward → quest claim,
+// then a priced offer taken and confirmed in "Moje". Fresh users keep every balance assertion exact.
+// Run: npx playwright test tests/e2e/swapcoins.spec.mjs --trace off (own DB swapit_e2e, see playwright.config.mjs)
+import { test, expect } from '@playwright/test';
+
+const run = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+const PASSWORD = 'haslo-e2e-123';
+const user = (prefix, label) => ({ email: `${prefix}-${run}@e2e.test`, name: `${label} E2E ${run.slice(-4)}` });
+const referred = user('sc1', 'Zaproszona');
+const author = user('sc2', 'Autor');
+const taker = user('sc3', 'Przejmujący');
+const PRICE = 80;
+
+test.describe.configure({ mode: 'serial' });
+
+const chip = (page) => page.locator('.balance-chip');
+const expectBalance = (page, sc) => expect(chip(page)).toHaveText(new RegExp(`^${sc}\\s*SC$`));
+
+async function register(page, u, url = 'register.html') {
+  await page.goto(url);
+  await page.getByLabel('Adres e-mail').fill(u.email);
+  await page.getByLabel('Imię lub pseudonim').fill(u.name);
+  await page.getByLabel(/^Hasło/).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Załóż konto' }).click();
+  await expect(page).toHaveURL(/index\.html$/);
+  await expect(page.getByRole('link', { name: /Moje/ })).toBeVisible();
+}
+
+async function login(page, u, next = 'me.html') {
+  await page.goto(`login.html?next=${next}`);
+  await page.getByLabel('Adres e-mail').fill(u.email);
+  await page.getByLabel('Hasło').fill(u.password ?? PASSWORD);
+  await page.getByRole('button', { name: 'Zaloguj się' }).click();
+  await expect(page).toHaveURL(new RegExp(next.replace('.', '\\.')));
+}
+
+async function logout(page) {
+  await page.goto('me.html');
+  await page.getByRole('button', { name: 'Wyloguj się' }).click();
+  await expect(page).toHaveURL(/index\.html$/);
+}
+
+test('referral link → 100 SC → listing +5 → quest +20 → history', async ({ page }) => {
+  // Anna (demo user) has a referral link on her profile.
+  await login(page, { email: 'anna.kowalska@example.pl', password: 'demo1234' }, 'profile.html');
+  await expect(page.getByRole('heading', { name: 'Poleć znajomym' })).toBeVisible();
+  const link = await page.locator('#ref-link').inputValue();
+  expect(link).toMatch(/register\.html\?ref=[A-Z2-9]{8}$/);
+  const code = link.split('ref=')[1];
+  await page.getByRole('button', { name: 'Kopiuj link' }).click();
+  await logout(page);
+
+  // The link pre-fills the code; the new account starts with 100 SC.
+  await page.goto(link.replace(/^https?:\/\/[^/]+\//, ''));
+  await expect(page.getByLabel('Kod polecający (opcjonalnie)')).toHaveValue(code);
+  await register(page, referred, link.replace(/^https?:\/\/[^/]+\//, ''));
+  await expectBalance(page, 100);
+
+  // First listing: +5 SC.
+  await page.getByRole('link', { name: /Dodaj/ }).first().click();
+  await page.locator('label.opt', { hasText: 'Oferuję' }).click();
+  await page.locator('label.opt', { hasText: /Naprawy/i }).click();
+  await page.getByLabel('Tytuł').fill(`Pomoc z półką ${run}`);
+  await page.getByLabel('Opis').fill('Test e2e: wieszam półki i naprawiam drobiazgi.');
+  await page.locator('label.opt', { hasText: 'Za darmo' }).click();
+  await page.getByLabel('Miasto').fill('Warszawa');
+  await page.getByRole('button', { name: 'Opublikuj ogłoszenie' }).click();
+  await expect(page).toHaveURL(/listing\.html\?id=\d+/);
+  await page.goto('profile.html');
+  await expectBalance(page, 105);
+
+  // Weekly quest: claim "Wystaw 1 nowe ogłoszenie" → 125 SC.
+  const quest = page.locator('#quests .quest').filter({ hasText: 'Wystaw 1 nowe ogłoszenie' });
+  await quest.getByRole('button', { name: 'Odbierz 20 SC' }).click();
+  await expect(page.locator('.toasts')).toContainText('+20 SC');
+  await expect(quest).toContainText('Odebrano');
+  await expectBalance(page, 125);
+
+  // History lists the three entries (newest first).
+  const history = page.locator('#history-list');
+  await expect(history).toContainText('Bonus powitalny za założenie konta');
+  await expect(history).toContainText(`Za wystawienie ogłoszenia „Pomoc z półką ${run}”`);
+  await expect(history).toContainText('Zadanie: Wystaw 1 nowe ogłoszenie');
+  await expect(history).toContainText('+100 SC');
+  await expect(history).toContainText('+5 SC');
+  await expect(history).toContainText('+20 SC');
+});
+
+test('priced offer: take, confirm in "Moje", balances move by the price and the author gets the bonus', async ({ page }) => {
+  // Author: 100 + 5 (listing reward) = 105; the offer costs 80 SC.
+  await register(page, author);
+  const listingId = await page.evaluate(async (price) => {
+    const res = await fetch('api/listings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': sessionStorage.getItem('csrf') },
+      body: JSON.stringify({
+        type: 'offer', category_id: 1, title: 'Płatna usługa e2e', description: 'Test e2e: płatna oferta za osiemdziesiąt Swapcoinów.',
+        price_type: 'fixed', price_amount: price, city_id: 1,
+      }),
+    });
+    return res.status === 201 ? (await res.json()).id : `status ${res.status}`;
+  }, PRICE);
+  expect(typeof listingId).toBe('number');
+  await page.goto('profile.html');
+  await expectBalance(page, 105);
+  await logout(page);
+
+  // Taker: 100 SC → takes the offer → still 100 until the job is confirmed.
+  await register(page, taker);
+  await page.goto(`listing.html?id=${listingId}`);
+  await page.getByRole('button', { name: /^(Przejmuję|Pomogę)$/ }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet).toContainText(`${PRICE} SC`);
+  await sheet.getByRole('button', { name: /^Tak,/ }).click();
+  await expect(page.locator('#listing-actions .contact')).toBeVisible();
+
+  await page.goto('me.html');
+  await page.getByRole('button', { name: /^Przejęte przeze mnie/ }).click();
+  const row = page.locator('#me-list .act').filter({ hasText: 'Płatna usługa e2e' });
+  await row.getByRole('button', { name: 'Potwierdź realizację' }).click();
+  const confirm = page.getByRole('dialog', { name: 'Potwierdzić realizację?' });
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole('button', { name: 'Tak, potwierdzam' }).click();
+  await expect(page.locator('.toasts')).toContainText('Zrealizowano. Saldo: 20 SC');
+  await expect(row).toContainText('Zrealizowane');
+  await expectBalance(page, 100 - PRICE);
+  await logout(page);
+
+  // Author: 105 + 80 + 10 bonus = 195.
+  await login(page, author, 'profile.html');
+  await expectBalance(page, 105 + PRICE + 10);
+  const history = page.locator('#history-list');
+  await expect(history).toContainText('Zapłata za realizację „Płatna usługa e2e”');
+  await expect(history).toContainText('Bonus za zrealizowanie zlecenia „Płatna usługa e2e”');
+});

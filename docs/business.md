@@ -13,6 +13,15 @@ Pozycje oznaczone **[ZAŁ]** to założenia, nie zmierzone dane.
 2. **Abonament dla małych firm usługowych** – profil firmowy, więcej aktywnych ogłoszeń naraz, statystyki wyświetleń i przejęć. **[ZAŁ: ok. 29–49 zł/mies.]** Konta prywatne pozostają bezpłatne.
 3. **Partnerstwa z gminami i bankami czasu** – wersja „white label” tablicy dla gminy lub organizacji wymiany usług (opłata roczna lub licencja); banki i ubezpieczyciele jako sponsorzy lokalnych tablic w ramach działań społecznych. **[ZAŁ]**
 
+## Swapcoiny jako pętla zaangażowania
+
+Swapcoiny (SC, 1 PLN = 13 SC) to wewnętrzna waluta: 100 SC na start, nagrody za wystawianie ogłoszeń, zadania tygodniowe, polecenia i realizację zleceń. Dają powód, by wracać (zadania co tydzień), by zapraszać znajomych (50 SC za polecenie) i by kończyć zlecenia (bonus dla wykonawcy), a saldo jest zawsze zgodne z księgą transakcji. **[ZAŁ: pętla zwiększa retencję i liczbę ogłoszeń]**
+
+Możliwa monetyzacja na tej podstawie (niezaimplementowana):
+- **Pakiety SC** – zakup monet za PLN po kursie 13 SC za 1 zł, np. z niewielkim bonusem przy większych pakietach. **[ZAŁ]**
+- **Promowanie ogłoszeń za SC** – wyróżnienie na górze tablicy opłacane Swapcoinami zamiast gotówką; SC „wychodzą” z obiegu, a zarabiający SC mogą je wydać na widoczność. **[ZAŁ]**
+- **Partnerzy lokalni** – firmy i gminy fundują nagrody lub honorują SC (zniżki, usługi), co daje SC realną wartość i kanał pozyskiwania użytkowników. **[ZAŁ]**
+
 ## Dlaczego to może działać
 
 - Niski próg wejścia: ogłoszenie i przejęcie w kilku klikach, bez płatności między użytkownikami.
@@ -24,10 +33,10 @@ Pozycje oznaczone **[ZAŁ]** to założenia, nie zmierzone dane.
 
 | Etap | Zakres |
 |---|---|
-| Teraz (MVP) | Ogłoszenia (ofertę/potrzebę), wyszukiwarka i filtry, głosowanie, przejęcie z kontaktem, konta |
+| Teraz (MVP) | Ogłoszenia (ofertę/potrzebę), wyszukiwarka i filtry, głosowanie, przejęcie z kontaktem, konta, Swapcoiny (portfel, zadania, polecenia, realizacja) |
 | Następnie | Oceny po wykonaniu zlecenia (zaufanie), powiadomienia e-mail o przejęciu, zgłaszanie nadużyć i moderacja |
 | Później | Czat w aplikacji (dziś kontakt przez e-mail/dane autora), powiadomienia push, aplikacja mobilna na tym samym API |
-| Skala | Wyróżnienia i abonament, panel dla gmin, integracje z bankami czasu |
+| Skala | Pakiety SC, promowanie za SC, wyróżnienia i abonament, partnerzy lokalni, panel dla gmin, integracje z bankami czasu |
 
 ## Ryzyka
 

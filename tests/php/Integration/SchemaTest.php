@@ -100,6 +100,34 @@ final class SchemaTest extends TestCase
         $this->assertSame(1, (int) self::$pdo->query("SELECT COUNT(*) c FROM listings WHERE title LIKE '%Źdźbło%'")->fetch()['c']);
     }
 
+    public function testDemoLedgerIsConsistent(): void
+    {
+        $q = fn (string $sql) => self::$pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+        $this->assertSame([], $q(
+            'SELECT u.id FROM users u WHERE u.sc_balance <> (SELECT COALESCE(SUM(amount), 0) FROM sc_transactions t WHERE t.user_id = u.id)'
+        ), 'sc_balance must equal the sum of the ledger');
+        $this->assertSame([], $q(
+            "SELECT u.id FROM users u WHERE NOT EXISTS (SELECT 1 FROM sc_transactions t WHERE t.user_id = u.id AND t.kind = 'signup_bonus')"
+        ), 'every user has a signup bonus');
+        // balance_after is a correct running balance (and never negative).
+        $this->assertSame([], $q(
+            'SELECT id FROM (SELECT id, balance_after, SUM(amount) OVER (PARTITION BY user_id ORDER BY id) AS running FROM sc_transactions) x
+             WHERE balance_after <> running'
+        ));
+        foreach (['order_payment', 'order_earning', 'quest_reward', 'referral_bonus', 'completion_bonus'] as $kind) {
+            $this->assertGreaterThan(0, (int) $q("SELECT COUNT(*) c FROM sc_transactions WHERE kind = '$kind'")[0]['c'], $kind);
+        }
+        $this->assertSame([], $q(
+            "SELECT id FROM users WHERE referral_code IS NULL OR referral_code NOT REGEXP '^[ABCDEFGHJKLMNPQRSTUVWXYZ2-9]{8}$'"
+        ), 'every demo user has a valid referral code');
+        $this->assertGreaterThan(0, (int) $q('SELECT COUNT(*) c FROM users WHERE referred_by = 1 AND referral_rewarded_at IS NOT NULL')[0]['c']);
+        $this->assertGreaterThan(0, (int) $q('SELECT COUNT(*) c FROM takeovers WHERE completed_at IS NOT NULL')[0]['c']);
+        $this->assertSame(1, (int) $q('SELECT COUNT(*) c FROM quest_claims')[0]['c']);
+        $anna = (int) $q("SELECT sc_balance FROM users WHERE display_name = 'Anna Kowalska'")[0]['sc_balance'];
+        $this->assertGreaterThanOrEqual(150, $anna);
+        $this->assertLessThanOrEqual(400, $anna);
+    }
+
     private function insertListing(string $priceType, string $amount, int $up = 0, int $down = 0): void
     {
         self::$pdo->exec(

@@ -343,3 +343,67 @@ INSERT INTO takeovers (listing_id, user_id, message) VALUES
 (30, 1, 'Mam wolny weekend, pasuje?'),
 (38, 1, 'Super, biorę to!'),
 (60, 1, 'Wezmę to, proszę o kontakt.');
+
+-- ---------------------------------------------------------------------------
+-- Swapcoiny: kody polecające, polecenia, zrealizowane zlecenia i księga SC.
+-- Kolejność: dane użytkowników -> wiersze księgi (bez salda) -> saldo bieżące
+-- (balance_after) i users.sc_balance liczone jako suma księgi.
+-- ---------------------------------------------------------------------------
+UPDATE users SET referral_code = CASE id
+  WHEN 1 THEN 'ANNAK7W2' WHEN 2 THEN 'PTRN4X9M' WHEN 3 THEN 'MRTW3H6Q' WHEN 4 THEN 'TMSZ8D2K' WHEN 5 THEN 'KSKL5V7R'
+  WHEN 6 THEN 'MCHK9B4N' WHEN 7 THEN 'ALWC6P3T' WHEN 8 THEN 'JANK2F8Y' WHEN 9 THEN 'EWAM7G5S' WHEN 10 THEN 'BRTK4J9E'
+END;
+
+-- Anna poleciła sześć osób (Piotr … Ola); bonus wypłacony godzinę po rejestracji.
+UPDATE users SET referred_by = 1, referral_rewarded_at = created_at + INTERVAL 1 HOUR WHERE id BETWEEN 2 AND 7;
+
+-- Dwa zrealizowane zlecenia: 24 (oferta płatna 260 SC: płaci Anna) i 20 (oferta bez ceny: tylko bonus).
+UPDATE takeovers SET created_at = NOW() - INTERVAL 4 DAY, completed_at = NOW() - INTERVAL 3 DAY WHERE listing_id = 24;
+UPDATE takeovers SET created_at = NOW() - INTERVAL 3 DAY, completed_at = NOW() - INTERVAL 2 DAY WHERE listing_id = 20;
+
+CREATE TEMPORARY TABLE sc_seed (
+  seq INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL,
+  amount INT NOT NULL,
+  kind VARCHAR(20) NOT NULL,
+  description VARCHAR(200) NOT NULL,
+  listing_id INT UNSIGNED NULL,
+  created_at DATETIME NOT NULL
+);
+
+INSERT INTO sc_seed (user_id, amount, kind, description, listing_id, created_at)
+SELECT id, 100, 'signup_bonus', 'Bonus powitalny za założenie konta', NULL, created_at FROM users;
+
+INSERT INTO sc_seed (user_id, amount, kind, description, listing_id, created_at)
+SELECT user_id, 5, 'listing_reward', CONCAT('Za wystawienie ogłoszenia „', title, '”'), id, created_at FROM listings;
+
+INSERT INTO sc_seed (user_id, amount, kind, description, listing_id, created_at)
+SELECT referred_by, 50, 'referral_bonus', CONCAT('Polecenie: ', display_name, ' dołącza do Swap it'), NULL, referral_rewarded_at
+FROM users WHERE referred_by IS NOT NULL AND referral_rewarded_at IS NOT NULL;
+
+-- Zadanie tygodniowe odebrane w poprzednim tygodniu ISO (bieżący tydzień zostaje do odebrania na żywo).
+INSERT INTO quest_claims (user_id, quest_key, period_key, reward, created_at)
+VALUES (1, 'weekly_listing', DATE_FORMAT(NOW() - INTERVAL 7 DAY, '%x-W%v'), 20, NOW() - INTERVAL 6 DAY);
+INSERT INTO sc_seed (user_id, amount, kind, description, listing_id, created_at)
+VALUES (1, 20, 'quest_reward', 'Zadanie: Wystaw 1 nowe ogłoszenie', NULL, NOW() - INTERVAL 6 DAY);
+
+-- Realizacja 24: Anna płaci Michałowi 260 SC i Michał dostaje bonus 10 SC.
+INSERT INTO sc_seed (user_id, amount, kind, description, listing_id, created_at)
+SELECT t.user_id, -l.price_amount, 'order_payment', CONCAT('Opłata za „', l.title, '”'), l.id, t.completed_at
+FROM takeovers t JOIN listings l ON l.id = t.listing_id WHERE l.id = 24;
+INSERT INTO sc_seed (user_id, amount, kind, description, listing_id, created_at)
+SELECT l.user_id, l.price_amount, 'order_earning', CONCAT('Zapłata za realizację „', l.title, '”'), l.id, t.completed_at
+FROM takeovers t JOIN listings l ON l.id = t.listing_id WHERE l.id = 24;
+-- Bonus za każdą zrealizowaną ofertę (wykonawca = autor oferty).
+INSERT INTO sc_seed (user_id, amount, kind, description, listing_id, created_at)
+SELECT l.user_id, 10, 'completion_bonus', CONCAT('Bonus za zrealizowanie zlecenia „', l.title, '”'), l.id, t.completed_at
+FROM takeovers t JOIN listings l ON l.id = t.listing_id WHERE t.completed_at IS NOT NULL;
+
+INSERT INTO sc_transactions (user_id, amount, balance_after, kind, description, listing_id, created_at)
+SELECT user_id, amount, SUM(amount) OVER (PARTITION BY user_id ORDER BY created_at, seq), kind, description, listing_id, created_at
+FROM sc_seed ORDER BY created_at, seq;
+
+DROP TEMPORARY TABLE sc_seed;
+
+UPDATE users u JOIN (SELECT user_id, SUM(amount) AS total FROM sc_transactions GROUP BY user_id) s ON s.user_id = u.id
+SET u.sc_balance = s.total;
