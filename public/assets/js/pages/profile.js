@@ -39,7 +39,7 @@ const KIND_ICONS = {
   completion_bonus: 'check',
 };
 
-const state = { quests: [], user: null };
+const state = { quests: [], user: null, cityValue: '' };
 
 const header = mountHeader();
 wireForm();
@@ -143,7 +143,6 @@ async function copy(text, input, doneMessage) {
   try {
     if (!navigator.clipboard?.writeText) throw new Error('no clipboard');
     await navigator.clipboard.writeText(text);
-    announce(doneMessage);
     toast(doneMessage, { type: 'success', timeout: 2500 });
   } catch {
     input.focus();
@@ -324,11 +323,25 @@ async function refreshWallet() {
 
 async function loadProfile() {
   try {
-    const [profile, cities] = await Promise.all([apiGet('api/me/profile'), apiGet('api/cities').catch(() => [])]);
+    let citiesOk = true;
+    const [profile, cities] = await Promise.all([
+      apiGet('api/me/profile'),
+      apiGet('api/cities').catch(() => {
+        citiesOk = false;
+        return [];
+      }),
+    ]);
     const list = cities.items ?? cities;
     els.city.replaceChildren(h('option', { value: '' }, 'Nie podaję'), ...list.map((c) => h('option', { value: c.id }, c.name)));
     fillForm(profile);
-    for (const el of [els.name, els.city, els.bio, els.submit]) el.disabled = false;
+    state.cityValue = els.city.value;
+    for (const el of [els.name, els.bio, els.submit]) el.disabled = false;
+    if (citiesOk) {
+      els.city.disabled = false;
+    } else {
+      state.citiesFailed = true;
+      showCitiesError();
+    }
     els.form.removeAttribute('aria-busy');
   } catch (err) {
     if (guard(err)) return;
@@ -369,6 +382,13 @@ function clearErrors() {
     el.textContent = '';
   }
   for (const el of els.form.querySelectorAll('[aria-invalid]')) el.removeAttribute('aria-invalid');
+  if (state.citiesFailed) showCitiesError();
+}
+
+function showCitiesError() {
+  const out = $('pf-city_id-error');
+  out.textContent = 'Nie udało się wczytać listy miast.';
+  out.hidden = false;
 }
 
 function showFieldErrors(fields) {
@@ -411,11 +431,13 @@ async function saveProfile() {
   try {
     const body = {
       display_name: els.name.value.trim(),
-      city_id: els.city.value === '' ? null : Number(els.city.value),
       bio: els.bio.value.trim() === '' ? null : els.bio.value.trim(),
     };
+    // Only send the city when the user changed it, so a missing option never wipes the saved one.
+    if (!els.city.disabled && els.city.value !== state.cityValue) body.city_id = els.city.value === '' ? null : Number(els.city.value);
     const profile = await apiSend('PATCH', 'api/me/profile', body);
     fillForm(profile);
+    state.cityValue = els.city.value;
     window.dispatchEvent(new CustomEvent('swapit:user', { detail: { display_name: profile.display_name, city_id: profile.city_id } }));
     toast('Zapisano profil', { type: 'success' });
     loadQuests(); // profile_complete may have become claimable

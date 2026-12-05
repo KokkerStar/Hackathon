@@ -35,12 +35,12 @@ test('referralLink: origin + register.html?ref=CODE', () => {
   assert.equal(referralLink('https://swapit.pl/', 'AB CD'), 'https://swapit.pl/register.html?ref=AB%20CD');
 });
 
-test('balanceLabel: Polish plural of Swapcoin', () => {
-  assert.equal(balanceLabel(125), 'Saldo: 125 Swapcoinów – przejdź do profilu');
-  assert.equal(balanceLabel(1), 'Saldo: 1 Swapcoin – przejdź do profilu');
-  assert.equal(balanceLabel(22), 'Saldo: 22 Swapcoiny – przejdź do profilu');
-  assert.equal(balanceLabel(12), 'Saldo: 12 Swapcoinów – przejdź do profilu');
-  assert.equal(balanceLabel(1300), 'Saldo: 1 300 Swapcoinów – przejdź do profilu');
+test('balanceLabel: starts with the visible chip text (label-in-name)', () => {
+  assert.equal(balanceLabel(125), '125 SC – saldo Swapcoinów, przejdź do profilu');
+  assert.equal(balanceLabel(1), '1 SC – saldo Swapcoinów, przejdź do profilu');
+  assert.equal(balanceLabel(22), '22 SC – saldo Swapcoinów, przejdź do profilu');
+  assert.equal(balanceLabel(12), '12 SC – saldo Swapcoinów, przejdź do profilu');
+  assert.equal(balanceLabel(1300), '1\u00a0300 SC – saldo Swapcoinów, przejdź do profilu');
 });
 
 test('formatWeekRange: "Tydzień 30 lis – 6 gru"', () => {

@@ -31,7 +31,7 @@ export function scInWords(amount) {
 
 /** aria-label of the header balance chip. */
 export function balanceLabel(amount) {
-  return `Saldo: ${scInWords(amount)} – przejdź do profilu`;
+  return `${formatSc(amount)} – saldo Swapcoinów, przejdź do profilu`;
 }
 
 /** "Tydzień 30 lis – 6 gru" for a quest period (YYYY-MM-DD dates). */

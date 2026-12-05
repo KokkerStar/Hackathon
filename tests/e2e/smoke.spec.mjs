@@ -175,7 +175,7 @@ test('polish: installable, local fonts, network-error retry, stale vote, focus a
   // Logged-in edge cases: a vote on a listing that is no longer active removes its card,
   // and after "Przejmuję" on the listing page focus moves to the new contact card.
   await register(page, { email: `c-${run}@e2e.test`, name: `Cezary E2E ${run.slice(-4)}` });
-  await page.goto('index.html?sort=newest&type=offer');
+  await page.goto('index.html?sort=newest&type=offer&price_type=free,exchange'); // no payment needed for a fresh 100 SC account
   const first = page.locator('#results .card:not(.card--skeleton)').first();
   await expect(first).toBeVisible();
   const staleId = await first.getAttribute('data-id');
