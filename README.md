@@ -2,12 +2,16 @@
 
 Lokalna tablica wymiany usług („Nie marnuj – podaj dalej”). Ktoś oferuje swój czas lub umiejętność albo zgłasza potrzebę, społeczność głosuje łapkami, a inna osoba **przejmuje** ogłoszenie: znika ono z tablicy, a obie strony dostają dane kontaktowe. Projekt hackathonowy.
 
-Funkcje: ogłoszenia typu „oferuję” / „szukam”, wyszukiwarka i filtry (kategoria, miasto, cena, daty, odległość), sortowanie, głosowanie wpływające na kolejność na żywo, przejęcie z wiadomością, strona „Moje”, konta z sesją i ochroną CSRF, interfejs mobile-first z ciemnym motywem, instalowalny (manifest).
+Funkcje: ogłoszenia typu „oferuję” / „szukam”, wyszukiwarka i filtry (kategoria, miasto, cena, daty, odległość), sortowanie, głosowanie wpływające na kolejność na żywo, przejęcie z wiadomością, zapisywanie ogłoszeń na później („Zapisane”), strona „Moje”, konta z sesją i ochroną CSRF, interfejs mobile-first z ciemnym motywem, instalowalny (manifest).
 
 | | | |
 |---|---|---|
 | ![Tablica, desktop](docs/screens/tablica-desktop.png) | ![Tablica, telefon](docs/screens/tablica-mobil.png) | ![Filtry](docs/screens/filtry-mobil.png) |
 | ![Ogłoszenie](docs/screens/ogloszenie-mobil.png) | ![Moje](docs/screens/moje-mobil.png) | |
+
+## Zapisane oferty
+
+Zalogowany użytkownik zapisuje cudze ogłoszenie zakładką na karcie lub na stronie ogłoszenia (`PUT/DELETE /api/listings/{id}/save`), a listę ma w „Moje” → „Zapisane” (`me.html?tab=saved`, `GET /api/me/saved`). Pozycja znika, gdy ogłoszenie zostanie przejęte, zamknięte lub usunięte albo wygaśnie (`available_to` w przeszłości); własnego ogłoszenia zapisać nie można.
 
 ## Swapcoiny (SC)
 
@@ -56,7 +60,7 @@ npm install && npm run test:js                             # testy JS (node --te
 npm run test:e2e                                           # E2E w Playwright, telefon 390x844, własna baza swapit_e2e
 ```
 
-Ostatni wynik: PHPUnit 201 testów OK, JS 58/58, E2E 6/6 (w tym `swapcoins.spec.mjs`).
+Ostatni wynik: PHPUnit 219 testów OK, JS 63/63, E2E 8/8 (w tym `swapcoins.spec.mjs` i `saved.spec.mjs`).
 
 ## Struktura
 
