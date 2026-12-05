@@ -70,6 +70,26 @@ final class SchemaTest extends TestCase
         self::$pdo->exec("INSERT INTO takeovers (listing_id, user_id) VALUES ($id, 2)");
     }
 
+    public function testSwapcoinSchema(): void
+    {
+        $col = fn (string $t, string $c) => self::$pdo->query(
+            "SELECT * FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '$t' AND COLUMN_NAME = '$c'"
+        )->fetch();
+        $this->assertSame('0', $col('users', 'sc_balance')['COLUMN_DEFAULT']);
+        $this->assertSame('YES', $col('users', 'referral_code')['IS_NULLABLE']);
+        $this->assertSame('UNI', $col('users', 'referral_code')['COLUMN_KEY']);
+        foreach (['referred_by', 'referral_rewarded_at', 'bio'] as $c) {
+            $this->assertNotFalse($col('users', $c), $c);
+        }
+        $this->assertNotFalse($col('takeovers', 'completed_at'));
+        $tables = self::$pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
+        $this->assertContains('sc_transactions', $tables);
+        $this->assertContains('quest_claims', $tables);
+
+        $this->expectException(PDOException::class);
+        self::$pdo->exec("INSERT INTO users (email, password_hash, display_name, sc_balance) VALUES ('neg@example.com', 'x', 'Neg', -1)");
+    }
+
     public function testDemoDataIsSeeded(): void
     {
         $count = fn (string $t) => (int) self::$pdo->query("SELECT COUNT(*) c FROM $t")->fetch()['c'];
