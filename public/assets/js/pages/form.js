@@ -2,7 +2,7 @@
 import { apiGet, apiSend } from '../lib/api.js';
 import { fetchMe } from '../lib/auth.js';
 import { h } from '../lib/dom.js';
-import { LIMITS, PRICE_TYPES, parseAmount, validateListing } from '../lib/listingForm.js';
+import { LIMITS, PRICE_TYPES, effectiveAmount, payloadAmount, validateListing } from '../lib/listingForm.js';
 import { mountHeader } from '../components/header.js';
 import { icon } from '../components/icons.js';
 import { toast } from '../components/toast.js';
@@ -132,8 +132,8 @@ function renderForm(listing) {
     ),
     h(
       'div',
-      { class: 'field', id: 'amount-field', hidden: priceType !== 'fixed' },
-      h('label', { class: 'field__label', for: 'price_amount' }, 'Kwota (zł)'),
+      { class: 'field', id: 'amount-field', hidden: !showsAmount(priceType) },
+      h('label', { class: 'field__label', id: 'price_amount-label', for: 'price_amount' }, amountLabel(priceType)),
       h('input', { class: 'input', id: 'price_amount', name: 'price_amount', type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: '0', value: amountVal === '' ? '' : String(amountVal).replace('.', ','), 'aria-describedby': 'price_amount-error' }),
       errorSlot('price_amount'),
     ),
@@ -168,6 +168,9 @@ function renderForm(listing) {
 
 /* ---------- behaviour ---------- */
 
+const showsAmount = (pt) => pt === 'fixed' || pt === 'negotiable';
+const amountLabel = (pt) => (pt === 'negotiable' ? 'Kwota orientacyjna (zł, opcjonalnie)' : 'Kwota (zł)');
+
 function cityIdFromInput() {
   const typed = form.elements.city.value.trim().toLocaleLowerCase('pl');
   return cities.find((c) => c.name.toLocaleLowerCase('pl') === typed)?.id ?? null;
@@ -182,7 +185,7 @@ function values() {
     title: f.title.value,
     description: f.description.value,
     price_type,
-    price_amount: f.price_amount.value,
+    price_amount: effectiveAmount(price_type, f.price_amount.value),
     city_id: cityIdFromInput(),
     available_from: f.available_from.value,
     available_to: f.available_to.value,
@@ -195,7 +198,7 @@ function payload() {
     ...v,
     title: v.title.trim(),
     description: v.description.trim(),
-    price_amount: v.price_type === 'fixed' ? parseAmount(v.price_amount) : null,
+    price_amount: payloadAmount(v.price_type, v.price_amount),
     available_from: v.available_from || null,
     available_to: v.available_to || null,
   };
@@ -252,7 +255,9 @@ function wire() {
   for (const r of form.elements.category_id) r.addEventListener('change', touch('category_id'));
   for (const r of form.elements.price_type) {
     r.addEventListener('change', () => {
-      amountField.hidden = form.elements.price_type.value !== 'fixed';
+      const pt = form.elements.price_type.value;
+      amountField.hidden = !showsAmount(pt);
+      document.getElementById('price_amount-label').textContent = amountLabel(pt);
       touched.add('price_amount');
       runValidation();
     });

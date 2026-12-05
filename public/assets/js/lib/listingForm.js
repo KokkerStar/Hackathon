@@ -15,6 +15,17 @@ export function parseAmount(raw) {
   return /^\d+(\.\d{1,2})?$/.test(s) ? Number(s) : NaN;
 }
 
+/** Raw amount text that counts for a price type (free/exchange ignore stale text). */
+export function effectiveAmount(priceType, raw) {
+  return priceType === 'fixed' || priceType === 'negotiable' ? String(raw ?? '') : '';
+}
+
+/** Amount to send to the API: number for fixed/negotiable with a value, otherwise null. */
+export function payloadAmount(priceType, raw) {
+  const s = effectiveAmount(priceType, raw).trim();
+  return s === '' ? null : parseAmount(s);
+}
+
 /**
  * values: { type, category_id, title, description, price_type, price_amount, city_id, available_from, available_to }
  * Returns { field: message } – empty when valid.

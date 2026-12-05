@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateListing, parseAmount } from '../../public/assets/js/lib/listingForm.js';
+import { validateListing, parseAmount, effectiveAmount, payloadAmount } from '../../public/assets/js/lib/listingForm.js';
 
 const ok = { type: 'offer', category_id: 1, title: 'Korepetycje', description: 'x'.repeat(30), price_type: 'free', price_amount: '', city_id: 1, available_from: '', available_to: '' };
 
@@ -19,3 +19,21 @@ test('title and description limits', () => {
 });
 test('dates must be ordered', () => assert.ok(validateListing({ ...ok, available_from: '2026-12-10', available_to: '2026-12-01' }).available_to));
 test('parseAmount', () => { assert.equal(parseAmount('12,5'), 12.5); assert.ok(Number.isNaN(parseAmount('-1'))); });
+
+const neg = { ...ok, price_type: 'negotiable' };
+test('negotiable: empty amount is valid', () => assert.deepEqual(validateListing(neg), {}));
+test('negotiable: amount "80" is valid and kept', () => {
+  assert.deepEqual(validateListing({ ...neg, price_amount: '80' }), {});
+  assert.equal(effectiveAmount('negotiable', '80'), '80');
+  assert.equal(payloadAmount('negotiable', '80'), 80);
+  assert.equal(payloadAmount('negotiable', ''), null);
+});
+test('negotiable: junk amount errors on price_amount', () => assert.ok(validateListing({ ...neg, price_amount: 'abc' }).price_amount));
+test('free/exchange: stale amount is ignored and not sent', () => {
+  for (const t of ['free', 'exchange']) {
+    assert.deepEqual(validateListing({ ...ok, price_type: t, price_amount: 'abc' }), {});
+    assert.equal(effectiveAmount(t, 'abc'), '');
+    assert.equal(payloadAmount(t, '50'), null);
+  }
+  assert.equal(payloadAmount('fixed', '50,5'), 50.5);
+});
