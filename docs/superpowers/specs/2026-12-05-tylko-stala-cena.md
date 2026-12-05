@@ -12,7 +12,7 @@ Swap it ma tylko dwa rodzaje ceny: **stała cena (fixed, kwota w SC)** i **za da
    Teksty tytułów/opisów, które mówią o wymianie/negocjacji („wymienię”, „do dogadania”, „za ciasto”), przeredagować tak,
    by pasowały do stałej ceny. Zostają `free` i `fixed`. Sprawdzić `--fresh --seed` na czysto.
 2. **Migracja `007_only_fixed_or_free.sql`** (dla istniejących baz): `negotiable` z kwotą → `fixed`;
-   pozostałe `negotiable`/`exchange` (bez kwoty) → `status = 'closed'` (nie wymyślamy cen). ENUM w schemacie zostaje
+   aktywne `negotiable`/`exchange` (bez kwoty) → `status = 'closed'` (przejęte zostają, żeby dało się potwierdzić realizację) (nie wymyślamy cen). ENUM w schemacie zostaje
    (historyczne wiersze), ale aplikacja nie przyjmuje już tych wartości. Migracja idempotentna.
 3. **API**: walidacja `price_type` tylko `free|fixed` (stara wartość → 422 „Nieprawidłowa wartość”);
    filtr `price_type` tylko `free,fixed` (nieznane wartości – zachowanie jak dla innych niepoprawnych enumów);

@@ -5,5 +5,6 @@ SET NAMES utf8mb4;
 -- (a) "Do negocjacji" with an amount becomes a fixed price with that amount.
 UPDATE listings SET price_type = 'fixed' WHERE price_type = 'negotiable' AND price_amount IS NOT NULL;
 
--- (b) Everything else (negotiable without an amount, exchange) has no price we could honestly invent: close it.
-UPDATE listings SET status = 'closed' WHERE price_type IN ('negotiable', 'exchange') AND status <> 'closed';
+-- (b) Active negotiable-without-amount and exchange listings have no price we could honestly invent: close them.
+--     Taken ones stay taken, so a pending takeover can still be confirmed (no SC moves for them).
+UPDATE listings SET status = 'closed' WHERE price_type IN ('negotiable', 'exchange') AND status = 'active';

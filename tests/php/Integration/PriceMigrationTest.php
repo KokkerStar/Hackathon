@@ -83,7 +83,7 @@ final class PriceMigrationTest extends TestCase
             ['neg-taken', 'fixed', '130', 'taken'],
             ['neg-null', 'negotiable', null, 'closed'],
             ['exch', 'exchange', null, 'closed'],
-            ['exch-taken', 'exchange', null, 'closed'],
+            ['exch-taken', 'exchange', null, 'taken'],
             ['fixed', 'fixed', '520', 'active'],
             ['free', 'free', null, 'active'],
         ];
