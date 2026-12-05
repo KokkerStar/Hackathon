@@ -59,7 +59,10 @@ Sprawdzone 2026-12-05 na czystej kopii repozytorium (bez `vendor/` i bez `.env`)
    GRANT ALL ON swapit_e2e.* TO 'swapit'@'localhost';
    GRANT ALL ON `swapit\_test\_%`.* TO 'swapit'@'localhost';
    ```
-   Ostatni `GRANT` (wzorzec `swapit\_test\_%`) jest potrzebny testowi migracji cen, który tworzy tymczasową bazę `swapit_test_mig`. Docker tego nie wymaga do uruchomienia aplikacji (testy PHP odpalaj wtedy w kontenerze po analogicznym nadaniu uprawnień użytkownikowi `swapit`, np. jako `root`).
+   Ostatni `GRANT` (wzorzec `swapit\_test\_%`) jest potrzebny testowi migracji cen, który tworzy tymczasową bazę `swapit_test_mig`. Docker tego nie wymaga do uruchomienia aplikacji. Jeśli chcesz odpalać testy PHP w kontenerze, nadaj najpierw uprawnienia użytkownikowi `swapit` (hasło roota z `docker-compose.yml` to `root`, użytkownik aplikacji ma host `%`):
+   ```
+   docker compose exec db mysql -uroot -proot -e "GRANT ALL ON \`swapit\\_test\\_%\`.* TO 'swapit'@'%'; GRANT ALL ON swapit_test.* TO 'swapit'@'%'; GRANT ALL ON swapit_e2e.* TO 'swapit'@'%'"
+   ```
 2. W katalogu projektu zainstaluj zależności i przygotuj konfigurację:
    ```
    composer install

@@ -15,7 +15,7 @@ INSERT INTO listings (user_id, type, category_id, title, description, price_type
 (10, 'offer', 10, 'Robienie zakupów dla seniorów', 'Robię zakupy dla starszych sąsiadów i dostarczam je pod drzwi. Wystarczy lista, resztą się zajmę.', 'fixed', 520, 1, 52.2297, 21.0122, NULL, NULL, 'active', NOW() - INTERVAL 6761 MINUTE),
 (1, 'offer', 3, 'Koszenie trawników i przycinanie żywopłotów', 'Koszę trawniki i przycinam żywopłoty w domach jednorodzinnych, mam własną kosiarkę i sekator. Po pracy sprzątam skoszoną trawę i ścięte gałęzie.', 'fixed', 2600, 1, 52.2297, 21.0122, NULL, NULL, 'active', NOW() - INTERVAL 15096 MINUTE),
 (10, 'offer', 9, 'Domowe obiady na zamówienie', 'Gotuję domowe obiady ze świeżych składników, także w wersji wegetariańskiej. Zamówienia przyjmuję dzień wcześniej, odbiór osobisty.', 'fixed', 390, 4, 51.1079, 17.0385, NULL, NULL, 'active', NOW() - INTERVAL 12490 MINUTE),
-(1, 'offer', 11, 'Strzyżenie i koloryzacja w domu', 'Strzygę i koloryzuję włosy u klientów w ich domach, przywożę wszystkie kosmetyki. Miła atmosfera i dokładna konsultacja kolorystyczna.', 'fixed', 1560, 3, 51.7592, 19.456, '2026-12-13', '2027-01-07', 'active', NOW() - INTERVAL 945 MINUTE),
+(1, 'offer', 11, 'Strzyżenie i koloryzacja w domu', 'Strzygę i koloryzuję włosy u klientów w ich domach, przywożę wszystkie kosmetyki. Miła atmosfera i dokładna konsultacja kolorystyczna.', 'fixed', 1560, 3, 51.7592, 19.456, '2026-12-13', '2027-01-07', 'active', NOW()),
 (3, 'need', 11, 'Szukam fryzjera na dojazd do domu', 'Szukam fryzjera, który dojedzie do mnie do domu i zrobi strzyżenie oraz delikatne cieniowanie. Termin najlepiej po południu.', 'fixed', 650, 6, 54.352, 18.6466, NULL, NULL, 'active', NOW() - INTERVAL 6267 MINUTE),
 (7, 'offer', 7, 'Wyprowadzanie psów na spacery', 'Chętnie wyprowadzę Twojego psa na spacer, także w czasie, gdy jesteś w pracy. Mam doświadczenie z większymi i mniejszymi rasami.', 'free', NULL, 4, 51.1079, 17.0385, '2026-12-18', '2027-01-07', 'active', NOW() - INTERVAL 6641 MINUTE),
 (7, 'offer', 4, 'Lekcje angielskiego dla dorosłych', 'Prowadzę lekcje angielskiego dla dorosłych, od podstaw po konwersacje. Dopasuję tempo i materiały do Twoich celów.', 'negotiable', NULL, 6, 54.352, 18.6466, NULL, NULL, 'active', NOW() - INTERVAL 5929 MINUTE),
@@ -381,11 +381,11 @@ INSERT INTO sc_seed (user_id, amount, kind, description, listing_id, created_at)
 SELECT referred_by, 50, 'referral_bonus', CONCAT('Polecenie: ', display_name, ' dołącza do Swap it'), NULL, referral_rewarded_at
 FROM users WHERE referred_by IS NOT NULL AND referral_rewarded_at IS NOT NULL;
 
--- Zadanie tygodniowe odebrane w poprzednim tygodniu ISO (bieżący tydzień zostaje do odebrania na żywo).
+-- Zadanie tygodniowe odebrane 7 dni temu (zawsze poprzedni tydzień ISO) (ten sam moment dla period_key, nagrody i created_at; bieżący tydzień zostaje do odebrania na żywo).
 INSERT INTO quest_claims (user_id, quest_key, period_key, reward, created_at)
-VALUES (1, 'weekly_listing', DATE_FORMAT(NOW() - INTERVAL 7 DAY, '%x-W%v'), 20, NOW() - INTERVAL 6 DAY);
+VALUES (1, 'weekly_listing', DATE_FORMAT(NOW() - INTERVAL 7 DAY, '%x-W%v'), 20, NOW() - INTERVAL 7 DAY);
 INSERT INTO sc_seed (user_id, amount, kind, description, listing_id, created_at)
-VALUES (1, 20, 'quest_reward', 'Zadanie: Wystaw 1 nowe ogłoszenie', NULL, NOW() - INTERVAL 6 DAY);
+VALUES (1, 20, 'quest_reward', 'Zadanie: Wystaw 1 nowe ogłoszenie', NULL, NOW() - INTERVAL 7 DAY);
 
 -- Realizacja 24: Anna płaci Michałowi 260 SC i Michał dostaje bonus 10 SC.
 INSERT INTO sc_seed (user_id, amount, kind, description, listing_id, created_at)
