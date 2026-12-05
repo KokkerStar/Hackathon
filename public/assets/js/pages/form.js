@@ -96,7 +96,8 @@ function counter(name, max) {
 function renderForm(listing) {
   const v = listing ?? {};
   const cityName = cities.find((c) => c.id === (v.city?.id ?? null))?.name ?? '';
-  const priceType = v.price_type ?? 'free';
+  // New listing → "Za darmo". A legacy type (old data) opens as "Stała cena" so its amount can be kept or set.
+  const priceType = !v.price_type ? 'free' : PRICE_TYPES.some(([k]) => k === v.price_type) ? v.price_type : 'fixed';
   const amountVal = v.price_amount ?? '';
 
   submitBtn = h('button', { class: 'btn btn--primary', type: 'submit' }, editId ? 'Zapisz zmiany' : 'Opublikuj ogłoszenie');
@@ -133,12 +134,12 @@ function renderForm(listing) {
     group(
       'price_type',
       'Cena',
-      h('div', { class: 'seg seg--4 opt-group', id: 'price_type-group' }, PRICE_TYPES.map(([k, label]) => radio('price_type', k, label, { checked: priceType === k }))),
+      h('div', { class: 'seg opt-group', id: 'price_type-group' }, PRICE_TYPES.map(([k, label, iconName]) => radio('price_type', k, label, { iconName, checked: priceType === k }))),
     ),
     h(
       'div',
       { class: 'field', id: 'amount-field', hidden: !showsAmount(priceType) },
-      h('label', { class: 'field__label', id: 'price_amount-label', for: 'price_amount' }, amountLabel(priceType)),
+      h('label', { class: 'field__label', id: 'price_amount-label', for: 'price_amount' }, 'Kwota (SC)'),
       h('input', { class: 'input', id: 'price_amount', name: 'price_amount', type: 'text', inputmode: 'numeric', autocomplete: 'off', placeholder: '0', value: amountVal === '' ? '' : String(amountVal), 'aria-describedby': 'price_amount-error' }),
       errorSlot('price_amount'),
       // Non-blocking: the author of a need pays, and a take is refused while they cannot cover the price.
@@ -176,8 +177,7 @@ function renderForm(listing) {
 
 /* ---------- behaviour ---------- */
 
-const showsAmount = (pt) => pt === 'fixed' || pt === 'negotiable';
-const amountLabel = (pt) => (pt === 'negotiable' ? 'Kwota orientacyjna (SC, opcjonalnie)' : 'Kwota (SC)');
+const showsAmount = (pt) => pt === 'fixed';
 
 function cityIdFromInput() {
   const typed = form.elements.city.value.trim().toLocaleLowerCase('pl');
@@ -276,7 +276,6 @@ function wire() {
     r.addEventListener('change', () => {
       const pt = form.elements.price_type.value;
       amountField.hidden = !showsAmount(pt);
-      document.getElementById('price_amount-label').textContent = amountLabel(pt);
       touched.add('price_amount');
       runValidation();
     });

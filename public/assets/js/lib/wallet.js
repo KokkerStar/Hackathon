@@ -43,10 +43,10 @@ export function formatWeekRange(startsOn, endsOn) {
 /** Swap it pays this to the referrer when the referred person completes their first transaction. */
 export const REFERRAL_BONUS = 150;
 
-/** Paid listing = "fixed", or "negotiable" with an amount; free / exchange never move SC. */
+/** Paid listing = "fixed" with an amount; free (and any legacy type) never moves SC. */
 export function isPriced({ price_type: type, price_amount: amount } = {}) {
   const hasAmount = amount !== null && amount !== undefined && amount !== '' && Number.isFinite(Number(amount));
-  return hasAmount && (type === 'fixed' || type === 'negotiable');
+  return hasAmount && type === 'fixed';
 }
 
 /**

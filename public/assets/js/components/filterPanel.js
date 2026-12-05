@@ -6,8 +6,8 @@ import { pluralPl } from '../lib/format.js';
 import { icon } from './icons.js';
 import { toast } from './toast.js';
 
-export const PRICE_TYPE_LABEL = { free: 'Za darmo', exchange: 'Wymiana', fixed: 'Stała cena', negotiable: 'Do negocjacji' };
-const PRICE_TYPE_ICON = { free: 'gift', exchange: 'swap', fixed: 'tag', negotiable: 'tag' };
+export const PRICE_TYPE_LABEL = { free: 'Za darmo', fixed: 'Stała cena' };
+const PRICE_TYPE_ICON = { free: 'gift', fixed: 'tag' };
 
 function section(title, ...body) {
   return h('fieldset', { class: 'filters__group' }, h('legend', { class: 'filters__legend' }, title), ...body);

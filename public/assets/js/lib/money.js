@@ -74,8 +74,7 @@ export function paymentBreakdownPln(breakdown) {
   };
 }
 
-/** Free and exchange listings have no payment or commission. */
+/** Free listings have no payment or commission. */
 export function isNonMonetary(listing) {
-  const t = listing?.price_type;
-  return t === 'free' || t === 'exchange';
+  return listing?.price_type === 'free';
 }

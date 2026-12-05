@@ -7,7 +7,7 @@ import { takeButton } from './takeSheet.js';
 import { saveButton } from './saveButton.js';
 
 export const TYPE_LABEL = { offer: 'Oferuję', need: 'Szukam' };
-const PRICE_ICON = { free: 'gift', exchange: 'swap', fixed: 'tag', negotiable: 'tag' };
+const PRICE_ICON = { free: 'gift', fixed: 'tag' };
 
 export function typeBadge(type) {
   return h('span', { class: `type-badge type-badge--${type}` }, TYPE_LABEL[type] ?? type);

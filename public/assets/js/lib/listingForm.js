@@ -2,11 +2,10 @@
 
 export const LIMITS = { title: [5, 100], description: [20, 2000], amountMax: 1300000 };
 
+/** [value, label, icon] – the only two price types (no negotiation, no exchange). */
 export const PRICE_TYPES = [
-  ['free', 'Za darmo'],
-  ['exchange', 'Wymiana'],
-  ['fixed', 'Kwota'],
-  ['negotiable', 'Do negocjacji'],
+  ['free', 'Za darmo', 'gift'],
+  ['fixed', 'Stała cena', 'tag'],
 ];
 
 /** Parses a whole number of Swapcoins ("520"); returns NaN for anything else. */
@@ -15,12 +14,12 @@ export function parseAmount(raw) {
   return /^\d+$/.test(s) ? Number(s) : NaN;
 }
 
-/** Raw amount text that counts for a price type (free/exchange ignore stale text). */
+/** Raw amount text that counts for a price type (only "fixed" has an amount; free ignores stale text). */
 export function effectiveAmount(priceType, raw) {
-  return priceType === 'fixed' || priceType === 'negotiable' ? String(raw ?? '') : '';
+  return priceType === 'fixed' ? String(raw ?? '') : '';
 }
 
-/** Amount to send to the API: number for fixed/negotiable with a value, otherwise null. */
+/** Amount to send to the API: number for fixed with a value, otherwise null. */
 export function payloadAmount(priceType, raw) {
   const s = effectiveAmount(priceType, raw).trim();
   return s === '' ? null : parseAmount(s);
@@ -42,7 +41,7 @@ export function validateListing(v) {
   else if (desc.length > LIMITS.description[1]) errors.description = `Maksimum ${LIMITS.description[1]} znaków`;
   if (!PRICE_TYPES.some(([k]) => k === v.price_type)) errors.price_type = 'Wybierz rodzaj ceny';
   const raw = String(v.price_amount ?? '').trim();
-  if (v.price_type === 'fixed' || (v.price_type === 'negotiable' && raw !== '')) {
+  if (v.price_type === 'fixed') {
     const n = parseAmount(raw);
     if (raw === '') errors.price_amount = 'Podaj kwotę';
     else if (Number.isNaN(n) || n > LIMITS.amountMax) errors.price_amount = 'Kwota od 0 do 1 300 000 SC (liczba całkowita)';
