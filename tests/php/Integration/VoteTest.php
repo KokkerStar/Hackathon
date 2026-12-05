@@ -101,12 +101,18 @@ final class VoteTest extends HttpServerTestCase
         $this->assertSame(404, $s);
     }
 
-    public function testAnonymousIs401(): void
+    public function testLoggedOutVoteIsRejectedByCentralCsrfCheckWith403(): void
     {
         [$id, $csrf] = $this->listingAndVoter();
         $this->call('POST', '/api/auth/logout', null, ['X-CSRF-Token' => $csrf]);
-        [$s] = $this->vote($id, 1, $csrf);
-        $this->assertContains($s, [401, 403]);
+        [$s, $b] = $this->vote($id, 1, $csrf);
+        // No session => the central CSRF check (runs before routing) answers, never the handler.
+        $this->assertSame(403, $s);
+        $this->assertSame('csrf_failed', $b['error']['code']);
+        // Also without any token header at all.
+        [$s, $b] = $this->vote($id, 1, '');
+        $this->assertSame(403, $s);
+        $this->assertSame('csrf_failed', $b['error']['code']);
     }
 
     public function testErrorOrderOwnBeforeInvalidValueIs403AndNotActiveBeforeValue(): void
@@ -134,16 +140,56 @@ final class VoteTest extends HttpServerTestCase
         $this->assertSame(0, (int) self::$pdo->query("SELECT upvotes + downvotes FROM listings WHERE id = $id")->fetchColumn());
     }
 
-    public function testVoteDoesNotLeaveListingLockedAfterError(): void
+    /** @return array{int,int,int} listing id, owner id, voter id */
+    private function listingWithUserIds(): array
     {
-        [$id, $csrf] = $this->listingAndVoter();
-        $this->vote($id, 5, $csrf);
+        [$id] = $this->listingAndVoter();
+        $ids = [];
+        foreach (['owner', 'voter'] as $who) {
+            $ids[$who] = (int) self::$pdo->query("SELECT id FROM users WHERE email = '$who@vote.test'")->fetchColumn();
+        }
+
+        return [$id, $ids['owner'], $ids['voter']];
+    }
+
+    private function assertListingNotLocked(int $id): void
+    {
         $other = \App\Support\Db::connect();
-        $other->exec('SET innodb_lock_wait_timeout = 1');
+        $other->exec('SET SESSION innodb_lock_wait_timeout = 1');
         $other->beginTransaction();
-        $other->query("SELECT id FROM listings WHERE id = $id FOR UPDATE");
-        $other->rollBack();
-        $this->addToAssertionCount(1);
+        try {
+            $row = $other->query("SELECT id FROM listings WHERE id = $id FOR UPDATE")->fetch();
+            $this->assertNotFalse($row);
+        } finally {
+            $other->rollBack();
+        }
+    }
+
+    public function testVoteRollsBackAndReleasesLockWhenItThrowsInsideTransaction(): void
+    {
+        [$id, $ownerId, $voterId] = $this->listingWithUserIds();
+        // Dedicated connection kept alive: without rollback its transaction (and row lock) would survive.
+        $conn = \App\Support\Db::connect();
+        $service = new \App\Votes\VoteService($conn);
+
+        try {
+            $service->vote($ownerId, $id, 1); // 403 thrown after SELECT ... FOR UPDATE
+            $this->fail('expected own_listing');
+        } catch (\App\Http\ApiException $e) {
+            $this->assertSame(403, $e->status());
+        }
+        $this->assertFalse($conn->inTransaction());
+        $this->assertListingNotLocked($id);
+
+        self::$pdo->exec("UPDATE listings SET status = 'closed' WHERE id = $id");
+        try {
+            $service->vote($voterId, $id, 1); // 409 thrown inside the transaction
+            $this->fail('expected not_active');
+        } catch (\App\Http\ApiException $e) {
+            $this->assertSame(409, $e->status());
+        }
+        $this->assertFalse($conn->inTransaction());
+        $this->assertListingNotLocked($id);
     }
 
     /** Spawns one PHP CLI worker per user; all spin on a shared start file. @param array<int,string> $plans userId => "1,-1,.." */
