@@ -39,3 +39,40 @@ export function formatWeekRange(startsOn, endsOn) {
   const range = formatDateRange(startsOn, endsOn);
   return range ? `Tydzień ${range}` : '';
 }
+
+/** Bonus the provider gets from Swap it for every completed takeover (CompletionService::COMPLETION_BONUS). */
+export const COMPLETION_BONUS = 10;
+
+/** Paid listing = "fixed", or "negotiable" with an amount; free / exchange never move SC. */
+export function isPriced({ price_type: type, price_amount: amount } = {}) {
+  const hasAmount = amount !== null && amount !== undefined && amount !== '' && Number.isFinite(Number(amount));
+  return hasAmount && (type === 'fixed' || type === 'negotiable');
+}
+
+/**
+ * What taking a listing means for the viewer's Swapcoins (take sheet copy).
+ * viewerRole is "taker": the sheet is only shown to people who are not the author.
+ * Offer → the taker pays the author; need → the author pays the taker (who also gets the bonus).
+ */
+export function paymentSummary(listing, viewerRole = 'taker') {
+  const need = listing?.type === 'need';
+  const bonus = formatSc(COMPLETION_BONUS);
+  if (viewerRole === 'taker' && isPriced(listing ?? {})) {
+    const amount = formatSc(listing.price_amount);
+    return need ? `Otrzymasz ${amount} + ${bonus} bonusu po realizacji.` : `Zapłacisz ${amount} po potwierdzeniu realizacji.`;
+  }
+  return need ? `Za realizację dostaniesz ${bonus} bonusu.` : `Za realizację wykonawca dostaje ${bonus} bonusu.`;
+}
+
+/** Referral code from a location.search string ("?ref=ab12" → "AB12"), or "". */
+export function referralFromSearch(search) {
+  return (new URLSearchParams(search ?? '').get('ref') ?? '').trim().toUpperCase();
+}
+
+/** Body of the "Potwierdzić realizację?" dialog shown to the payer. */
+export function completionSummary(listing, providerName = '') {
+  const bonus = formatSc(COMPLETION_BONUS);
+  if (!isPriced(listing ?? {})) return `Wykonawca otrzyma ${bonus} bonusu od Swap it.`;
+  const who = String(providerName ?? '').trim() || 'Wykonawca';
+  return `${who} otrzyma ${formatSc(listing.price_amount)} z Twojego portfela, a dodatkowo ${bonus} bonusu od Swap it.`;
+}

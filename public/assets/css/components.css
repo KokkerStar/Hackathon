@@ -1188,3 +1188,33 @@ textarea.input { padding-block: var(--s-3); min-height: 140px; resize: vertical;
 .profile-form { display: grid; gap: var(--s-4); max-width: 560px; }
 .profile-form .input[readonly] { background: var(--surface-2); color: var(--ink-2); }
 .profile-form textarea.input { min-height: 112px; }
+
+/* ---------- Referral code field (register) ---------- */
+.input--code { text-transform: uppercase; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
+.input--code::placeholder { text-transform: none; letter-spacing: normal; }
+
+/* ---------- Swapcoin notes (take / completion sheets) ---------- */
+.sc-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-2);
+  margin: 0;
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid color-mix(in srgb, var(--brand) 22%, var(--line));
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--brand-soft) 70%, var(--surface));
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1.45;
+}
+.sc-note .icon { flex: none; margin-top: 1px; color: var(--brand); }
+.sc-error__link { color: inherit; font-weight: 800; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.sc-error__link:hover { color: inherit; text-decoration-thickness: 2px; }
+
+/* ---------- Completion ("Zrealizowane") in "Moje" ---------- */
+.status-pill--done { background: var(--brand); color: var(--brand-ink); }
+.act.is-static { animation: none; }
+.act.is-static .status-pill--done { animation: pop-in 260ms var(--ease) both; }
+.act__title[tabindex="-1"]:focus { outline: none; }
+.act__title[tabindex="-1"]:focus-visible { outline: 2px solid var(--focus, var(--brand)); outline-offset: 4px; border-radius: var(--r-sm); }

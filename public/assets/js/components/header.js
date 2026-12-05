@@ -5,6 +5,7 @@ import { fetchMe, logout, loginUrl } from '../lib/auth.js';
 import { initials } from './contactCard.js';
 import { formatSc } from '../lib/format.js';
 import { balanceLabel } from '../lib/wallet.js';
+import { showFlashToast } from './toast.js';
 
 const scNumber = (balance) => formatSc(balance).replace(/\s*SC$/, '');
 const onPage = (file) => new RegExp(`(^|/)${file.replace('.', '\\.')}$`).test(location.pathname);
@@ -114,6 +115,7 @@ export function mountHeader(root = document.getElementById('site-header')) {
     ),
   );
   renderAuthSlot(authSlot, null);
+  showFlashToast();
   let current = null;
   const user = fetchMe().then((u) => {
     current = u;

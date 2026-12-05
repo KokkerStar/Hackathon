@@ -4,6 +4,8 @@ import { h } from '../lib/dom.js';
 import { hasSession, goToLogin, isAuthError } from '../lib/auth.js';
 import { icon } from './icons.js';
 import { toast } from './toast.js';
+import { paymentSummary } from '../lib/wallet.js';
+import { scNote, showFundsError, isFundsError } from './scNotes.js';
 
 const MESSAGE_MAX = 500;
 const LABEL = { offer: 'Przejmuję', need: 'Pomogę' };
@@ -67,7 +69,7 @@ export function openTakeSheet(item, { onTaken, onGone, opener } = {}) {
     counter.textContent = `${textarea.value.length} / ${MESSAGE_MAX}`;
   });
   const error = h('p', { class: 'field-error take-sheet__error', role: 'alert', hidden: true });
-  const confirmBtn = h('button', { type: 'submit', class: `btn btn--primary take-btn take-btn--${type}` }, icon(type === 'need' ? 'heart' : 'hand', { size: 18 }), h('span', {}, CONFIRM[type]));
+  const confirmBtn = h('button', { type: 'submit', class: `btn btn--primary take-btn take-btn--${type}`, 'aria-describedby': `take-pay-${item.id}` }, icon(type === 'need' ? 'heart' : 'hand', { size: 18 }), h('span', {}, CONFIRM[type]));
   const cancelBtn = h('button', { type: 'button', class: 'btn btn--ghost', onClick: () => close() }, 'Anuluj');
 
   const titleId = `take-title-${item.id}`;
@@ -92,6 +94,7 @@ export function openTakeSheet(item, { onTaken, onGone, opener } = {}) {
         h('div', { class: 'lform__meta' }, h('label', { class: 'field__label', for: fieldId }, 'Wiadomość do autora ', h('span', { class: 'field__optional' }, '(opcjonalnie)')), counter),
         textarea,
       ),
+      scNote(paymentSummary(item, 'taker'), { id: `take-pay-${item.id}` }),
       error,
       h('div', { class: 'sheet__actions' }, cancelBtn, confirmBtn),
     ),
@@ -152,6 +155,10 @@ export function openTakeSheet(item, { onTaken, onGone, opener } = {}) {
       if (err?.code === 'own_listing') {
         close();
         toast('To Twoje ogłoszenie – nie możesz go przejąć.', { type: 'info' });
+        return;
+      }
+      if (isFundsError(err)) {
+        showFundsError(error, err?.message);
         return;
       }
       error.textContent = err?.fields?.message || err?.message || 'Nie udało się przejąć ogłoszenia. Spróbuj ponownie.';
