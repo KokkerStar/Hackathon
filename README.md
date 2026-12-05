@@ -14,10 +14,10 @@ Funkcje: ogłoszenia typu „oferuję” / „szukam”, wyszukiwarka i filtry (
 Wewnętrzna waluta Swap it: **1 PLN = 13 SC**, zawsze pełne monety. Ogłoszenia „za darmo” i „wymiana” nie ruszają salda, a ceny stałe i do negocjacji są podawane w SC.
 
 - **Portfel:** saldo w nagłówku (chip „125 SC”) i na stronie `profile.html` (Portfel, historia ostatnich 30 transakcji). Każda zmiana salda to jeden wpis w księdze, a saldo nigdy nie spada poniżej zera.
-- **Zdobywanie:** +100 SC na start, +5 SC za nowe ogłoszenie (do 3 dziennie), +10 SC dla wykonawcy za zrealizowane zlecenie, +50 SC za poleconą osobę, gdy wystawi pierwsze ogłoszenie (do 10 w miesiącu).
-- **Zadania:** wystaw 1 ogłoszenie (+20 SC), zrealizuj 1 zlecenie (+30 SC), oceń 3 ogłoszenia (+10 SC) co tydzień oraz jednorazowo uzupełnij profil (+15 SC). Nagrodę odbiera się przyciskiem na stronie Profil.
-- **Polecenia:** każdy ma kod i link `register.html?ref=KOD`; nowa osoba wpisuje kod przy rejestracji, a polecający dostaje 50 SC, gdy ta wystawi pierwsze ogłoszenie.
-- **Realizacja:** po przejęciu płatnego ogłoszenia płacący (przy ofercie przejmujący, przy potrzebie autor) potwierdza wykonanie w „Moje” („Potwierdź realizację”). Wtedy wykonawca dostaje kwotę plus bonus 10 SC. Przy płatnej ofercie przejmujący musi mieć dość SC już w chwili przejęcia.
+- **Zdobywanie:** +100 SC na start, +150 SC za poleconą osobę, gdy ta zrealizuje swoją pierwszą transakcję z kimś innym niż Ty (do 10 w miesiącu), oraz zadania tygodniowe. Wystawienie ogłoszenia nie daje SC, a realizacja zlecenia nie daje żadnego bonusu: wykonawca dostaje wyłącznie cenę zlecenia.
+- **Zadania:** skorzystaj z 1 oferty (+20 SC; liczy się potwierdzona realizacja, w której płacisz), zrealizuj 1 zlecenie (+30 SC), oceń 3 ogłoszenia (+10 SC) co tydzień oraz jednorazowo uzupełnij profil (+15 SC). Nagrodę odbiera się przyciskiem na stronie Profil.
+- **Polecenia:** każdy ma kod i link `register.html?ref=KOD`; nowa osoba wpisuje kod przy rejestracji, a polecający dostaje 150 SC, gdy ta zrealizuje pierwszą transakcję (jako płacący lub wykonawca) z kimś innym niż polecający.
+- **Realizacja:** po przejęciu ogłoszenia płacący (przy ofercie przejmujący, przy potrzebie autor) potwierdza wykonanie w „Moje” („Potwierdź realizację”). Wtedy wykonawca dostaje cenę zlecenia (ogłoszenie za darmo, na wymianę lub do negocjacji bez kwoty nie przenosi SC). Przy płatnej ofercie przejmujący musi mieć dość SC już w chwili przejęcia.
 
 ## Stos
 
@@ -56,7 +56,7 @@ npm install && npm run test:js                             # testy JS (node --te
 npm run test:e2e                                           # E2E w Playwright, telefon 390x844, własna baza swapit_e2e
 ```
 
-Ostatni wynik: PHPUnit 189 testów OK, JS 57/57, E2E 6/6 (w tym `swapcoins.spec.mjs`).
+Ostatni wynik: PHPUnit 195 testów OK, JS 58/58, E2E 6/6 (w tym `swapcoins.spec.mjs`).
 
 ## Struktura
 

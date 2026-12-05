@@ -48,7 +48,7 @@ INSERT INTO listings (user_id, type, category_id, title, description, price_type
 (8, 'need', 3, 'Potrzebuję kogoś do przycięcia drzew owocowych', 'Potrzebuję kogoś z doświadczeniem do przycięcia drzew owocowych w moim sadzie. Zależy mi na dobrej technice cięcia.', 'exchange', NULL, 4, 51.1079, 17.0385, NULL, '2027-01-21', 'active', NOW() - INTERVAL 3111 MINUTE),
 (2, 'offer', 2, 'Naprawa cieknącego kranu', 'Naprawiam cieknące krany i uszczelki, wymieniam baterie. Dojeżdżam z własnymi narzędziami i częściami.', 'exchange', NULL, 6, 54.352, 18.6466, NULL, NULL, 'active', NOW() - INTERVAL 7753 MINUTE),
 (7, 'need', 10, 'Szukam pomocy w cotygodniowych zakupach', 'Szukam pomocy w cotygodniowych zakupach, bo mam problem z poruszaniem się. Lista zakupów zawsze z góry.', 'negotiable', NULL, 6, 54.352, 18.6466, '2026-12-05', '2027-01-09', 'active', NOW() - INTERVAL 26932 MINUTE),
-(2, 'need', 9, 'Szukam kogoś do przygotowania świątecznych potraw', 'Szukam kogoś do przygotowania świątecznych potraw dla rodziny: barszcz, pierogi i sałatki..', 'fixed', 130, 2, 50.0647, 19.945, '2026-12-03', '2026-12-23', 'taken', NOW() - INTERVAL 1299 MINUTE),
+(2, 'need', 9, 'Szukam kogoś do przygotowania świątecznych potraw', 'Szukam kogoś do przygotowania świątecznych potraw dla rodziny: barszcz, pierogi i sałatki..', 'fixed', 91, 2, 50.0647, 19.945, '2026-12-03', '2026-12-23', 'taken', NOW() - INTERVAL 1299 MINUTE),
 (5, 'offer', 8, 'Transport mebli busem', 'Przewożę meble i większe przedmioty swoim busem po okolicy. Pomogę załadować i rozładować.', 'negotiable', NULL, 3, 51.7592, 19.456, '2026-12-04', '2027-01-05', 'active', NOW() - INTERVAL 694 MINUTE),
 (5, 'need', 9, 'Potrzebuję cateringu na małe przyjęcie', 'Potrzebuję cateringu na małe przyjęcie dla około dziesięciu osób. Mile widziane propozycje menu i cen.', 'free', NULL, 4, 51.1079, 17.0385, NULL, '2027-01-08', 'active', NOW() - INTERVAL 7736 MINUTE),
 (3, 'offer', 4, 'Korepetycje z matematyki dla liceum', 'Prowadzę korepetycje z matematyki dla licealistów, także przed maturą. Tłumaczę prosto i dużo ćwiczymy.', 'exchange', NULL, 5, 52.4064, 16.9252, '2026-12-25', '2027-01-10', 'active', NOW() - INTERVAL 13872 MINUTE),
@@ -61,7 +61,7 @@ INSERT INTO listings (user_id, type, category_id, title, description, price_type
 (6, 'offer', 7, 'Pensjonat domowy dla psów', 'Prowadzę domowy pensjonat dla psów, w którym zwierzaki mają dużo ruchu i uwagi. Zdjęcia i informacje na bieżąco.', 'fixed', 1950, 6, 54.352, 18.6466, NULL, '2027-01-12', 'active', NOW() - INTERVAL 23050 MINUTE),
 (5, 'offer', 12, 'Szycie i drobne przeróbki ubrań', 'Szyję i robię drobne przeróbki ubrań: skracanie, zwężanie i wymiana zamków. Zwykle gotowe w kilka dni.', 'exchange', NULL, 2, 50.0647, 19.945, '2026-12-01', '2026-12-23', 'active', NOW() - INTERVAL 14249 MINUTE),
 (2, 'offer', 8, 'Dowóz zakupów większym autem', 'Dowożę większe zakupy swoim autem, na przykład dla rodzin lub seniorów. Mogę zanieść do mieszkania.', 'fixed', 520, 2, 50.0647, 19.945, NULL, '2027-01-27', 'active', NOW() - INTERVAL 28157 MINUTE),
-(8, 'need', 5, 'Szukam kogoś do reinstalacji Windowsa', 'Szukam kogoś do reinstalacji Windowsa na starszym laptopie i przeniesienia plików. Zależy mi na szybkim terminie.', 'fixed', 130, 3, 51.7592, 19.456, '2026-12-23', '2027-01-27', 'active', NOW() - INTERVAL 19755 MINUTE),
+(8, 'need', 5, 'Szukam kogoś do reinstalacji Windowsa', 'Szukam kogoś do reinstalacji Windowsa na starszym laptopie i przeniesienia plików. Zależy mi na szybkim terminie.', 'fixed', 91, 3, 51.7592, 19.456, '2026-12-23', '2027-01-27', 'active', NOW() - INTERVAL 19755 MINUTE),
 (9, 'offer', 2, 'Montaż mebli z IKEA', 'Montuję meble z IKEA i innych sklepów, szybko i bez uszkodzeń. Mam własne narzędzia.', 'negotiable', NULL, 5, 52.4064, 16.9252, NULL, NULL, 'active', NOW() - INTERVAL 27236 MINUTE),
 (2, 'need', 7, 'Potrzebuję kogoś do karmienia kota', 'Potrzebuję kogoś do karmienia mojego kota, gdy będę poza domem kilka dni. Klucze zostawię w umówionym miejscu.', 'free', NULL, 5, 52.4064, 16.9252, '2026-12-04', '2026-12-31', 'active', NOW() - INTERVAL 21303 MINUTE),
 (1, 'offer', 11, 'Makijaż okolicznościowy', 'Wykonuję makijaż okolicznościowy na śluby, studniówki i inne uroczystości. Dobieram go do stroju i urody.', 'fixed', 1560, 6, 54.352, 18.6466, '2026-12-15', '2026-12-22', 'active', NOW() - INTERVAL 24136 MINUTE),
@@ -338,7 +338,7 @@ UPDATE listings l SET
   upvotes = (SELECT COUNT(*) FROM votes v WHERE v.listing_id = l.id AND v.value = 1),
   downvotes = (SELECT COUNT(*) FROM votes v WHERE v.listing_id = l.id AND v.value = -1);
 -- Otwarte płatne przejęcia muszą być wykonalne: płacący (biorący ofertę / autor potrzeby) ma dość SC.
--- Dlatego 30 jest „do negocjacji” bez kwoty, a potrzeby 38 i 51 kosztują 130 SC (autorzy mają ≥ 135 SC).
+-- Dlatego 30 jest „do negocjacji” bez kwoty, a potrzeby 38 i 51 kosztują 91 SC (ich autorzy mają po 100 SC).
 INSERT INTO takeovers (listing_id, user_id, message) VALUES
 (20, 1, 'Chętnie się tym zajmę, odezwę się wieczorem.'),
 (24, 1, 'Mogę zacząć od jutra, daj znać.'),
@@ -356,12 +356,20 @@ UPDATE users SET referral_code = CASE id
   WHEN 6 THEN 'MCHK9B4N' WHEN 7 THEN 'ALWC6P3T' WHEN 8 THEN 'JANK2F8Y' WHEN 9 THEN 'EWAM7G5S' WHEN 10 THEN 'BRTK4J9E'
 END;
 
--- Anna poleciła sześć osób (Piotr … Ola); bonus wypłacony godzinę po rejestracji.
-UPDATE users SET referred_by = 1, referral_rewarded_at = created_at + INTERVAL 1 HOUR WHERE id BETWEEN 2 AND 7;
+-- Anna poleciła sześć osób (Piotr … Ola). Bonus 150 SC dostaje dopiero, gdy poleczony zrealizuje pierwszą transakcję
+-- z kimś innym niż Anna (patrz niżej: realizacje 20 i 30). Michał (tylko zlecenie z Anną), Kasia i Ola czekają.
+UPDATE users SET referred_by = 1 WHERE id BETWEEN 2 AND 7;
 
--- Dwa zrealizowane zlecenia: 24 (oferta płatna 260 SC: płaci Anna) i 20 (oferta bez ceny: tylko bonus).
-UPDATE takeovers SET created_at = NOW() - INTERVAL 4 DAY, completed_at = NOW() - INTERVAL 3 DAY WHERE listing_id = 24;
-UPDATE takeovers SET created_at = NOW() - INTERVAL 3 DAY, completed_at = NOW() - INTERVAL 2 DAY WHERE listing_id = 20;
+-- Zrealizowane zlecenia (ceny i płatności w księdze niżej):
+--  20: oferta Piotra (wymiana) przejęta przez Martę: oboje poleceni przez Annę, więc Anna dostaje 2 × 150 SC,
+--  30: oferta Bartka (do negocjacji, bez kwoty) przejęta przez Tomasza: Anna dostaje 150 SC,
+--  24: oferta Michała (260 SC) przejęta przez Annę w poprzednim tygodniu; Michał nie liczy się do polecenia (kontrahentem jest Anna).
+UPDATE takeovers SET user_id = 3, created_at = NOW() - INTERVAL 13 DAY, completed_at = NOW() - INTERVAL 12 DAY WHERE listing_id = 20;
+UPDATE takeovers SET user_id = 4, created_at = NOW() - INTERVAL 11 DAY, completed_at = NOW() - INTERVAL 10 DAY WHERE listing_id = 30;
+UPDATE takeovers SET created_at = NOW() - INTERVAL 8 DAY, completed_at = NOW() - INTERVAL 7 DAY - INTERVAL 1 MINUTE WHERE listing_id = 24;
+UPDATE users u JOIN takeovers t ON t.listing_id IN (20, 30) AND t.completed_at IS NOT NULL
+  SET u.referral_rewarded_at = t.completed_at
+  WHERE u.referred_by = 1 AND (u.id = t.user_id OR u.id = (SELECT l.user_id FROM listings l WHERE l.id = t.listing_id));
 
 CREATE TEMPORARY TABLE sc_seed (
   seq INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -377,29 +385,24 @@ INSERT INTO sc_seed (user_id, amount, kind, description, listing_id, created_at)
 SELECT id, 100, 'signup_bonus', 'Bonus powitalny za założenie konta', NULL, created_at FROM users;
 
 INSERT INTO sc_seed (user_id, amount, kind, description, listing_id, created_at)
-SELECT user_id, 5, 'listing_reward', CONCAT('Za wystawienie ogłoszenia „', title, '”'), id, created_at FROM listings;
-
-INSERT INTO sc_seed (user_id, amount, kind, description, listing_id, created_at)
-SELECT referred_by, 50, 'referral_bonus', CONCAT('Polecenie: ', display_name, ' dołącza do Swap it'), NULL, referral_rewarded_at
+SELECT referred_by, 150, 'referral_bonus', CONCAT('Polecenie: ', display_name, ' dołącza do Swap it'), NULL, referral_rewarded_at
 FROM users WHERE referred_by IS NOT NULL AND referral_rewarded_at IS NOT NULL;
 
--- Zadanie tygodniowe odebrane 7 dni temu (zawsze poprzedni tydzień ISO) (ten sam moment dla period_key, nagrody i created_at; bieżący tydzień zostaje do odebrania na żywo).
+-- Zadanie tygodniowe odebrane 7 dni temu (zawsze poprzedni tydzień ISO; ten sam moment dla period_key, nagrody i created_at).
+-- Anna zrealizowała wtedy zakup (zlecenie 24, chwilę wcześniej), więc zadanie „Skorzystaj z 1 oferty” jest uzasadnione.
+-- Bieżący tydzień zostaje do odebrania na żywo (np. „Oceń 3 ogłoszenia”: Anna ma w tym tygodniu głosy).
 INSERT INTO quest_claims (user_id, quest_key, period_key, reward, created_at)
-VALUES (1, 'weekly_listing', DATE_FORMAT(NOW() - INTERVAL 7 DAY, '%x-W%v'), 20, NOW() - INTERVAL 7 DAY);
+VALUES (1, 'weekly_purchase', DATE_FORMAT(NOW() - INTERVAL 7 DAY, '%x-W%v'), 20, NOW() - INTERVAL 7 DAY);
 INSERT INTO sc_seed (user_id, amount, kind, description, listing_id, created_at)
-VALUES (1, 20, 'quest_reward', 'Zadanie: Wystaw 1 nowe ogłoszenie', NULL, NOW() - INTERVAL 7 DAY);
+VALUES (1, 20, 'quest_reward', 'Zadanie: Skorzystaj z 1 oferty', NULL, NOW() - INTERVAL 7 DAY);
 
--- Realizacja 24: Anna płaci Michałowi 260 SC i Michał dostaje bonus 10 SC.
+-- Realizacja 24: Anna płaci Michałowi 260 SC (bez żadnego bonusu).
 INSERT INTO sc_seed (user_id, amount, kind, description, listing_id, created_at)
 SELECT t.user_id, -l.price_amount, 'order_payment', CONCAT('Opłata za „', l.title, '”'), l.id, t.completed_at
 FROM takeovers t JOIN listings l ON l.id = t.listing_id WHERE l.id = 24;
 INSERT INTO sc_seed (user_id, amount, kind, description, listing_id, created_at)
 SELECT l.user_id, l.price_amount, 'order_earning', CONCAT('Zapłata za realizację „', l.title, '”'), l.id, t.completed_at
 FROM takeovers t JOIN listings l ON l.id = t.listing_id WHERE l.id = 24;
--- Bonus za każdą zrealizowaną ofertę (wykonawca = autor oferty).
-INSERT INTO sc_seed (user_id, amount, kind, description, listing_id, created_at)
-SELECT l.user_id, 10, 'completion_bonus', CONCAT('Bonus za zrealizowanie zlecenia „', l.title, '”'), l.id, t.completed_at
-FROM takeovers t JOIN listings l ON l.id = t.listing_id WHERE t.completed_at IS NOT NULL;
 
 INSERT INTO sc_transactions (user_id, amount, balance_after, kind, description, listing_id, created_at)
 SELECT user_id, amount, SUM(amount) OVER (PARTITION BY user_id ORDER BY created_at, seq), kind, description, listing_id, created_at
