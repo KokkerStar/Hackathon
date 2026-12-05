@@ -1,0 +1,153 @@
+/* Design tokens – Swap it. Warm paper, deep green brand, teal = „Oferuję”, coral = „Szukam”. */
+/* Fraunces – self-hosted (SIL OFL 1.1, see assets/fonts/OFL.txt). Subsets of the Google Fonts v38 files
+   (SOFT=100 baked in) made with fontTools: latin + Polish letters, variable opsz 9–144 / wght 500–700;
+   italic is a static A–Z/a–z cut used only by the wordmark. */
+@font-face {
+  font-family: "Fraunces";
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url("../fonts/fraunces-latin.woff2") format("woff2");
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2013-2014, U+2018-201E, U+2022, U+2026, U+20AC, U+2212;
+}
+@font-face {
+  font-family: "Fraunces";
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: url("../fonts/fraunces-latin-ext-pl.woff2") format("woff2");
+  unicode-range: U+0104-0107, U+0118-0119, U+0141-0144, U+015A-015B, U+0179-017C;
+}
+@font-face {
+  font-family: "Fraunces";
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/fraunces-italic-latin.woff2") format("woff2");
+  unicode-range: U+0020, U+0041-005A, U+0061-007A;
+}
+
+:root {
+  color-scheme: light dark;
+
+  /* Brand & surfaces */
+  --brand: #1f5c43;
+  --brand-strong: #164532;
+  --brand-ink: #ffffff;
+  --brand-soft: #e2eee6;
+
+  --bg: #f8f3ea;
+  --bg-accent: #f1e8d8;
+  --surface: #fffdf8;
+  --surface-2: #f4eee3;
+  --surface-sunken: #efe7d9;
+  --line: #e4dccd;
+  --line-strong: #cfc4b0;
+  --field-line: #948975; /* form-field borders: ≥ 3:1 on surface and bg (WCAG 1.4.11) */
+
+  --ink: #1e2622;
+  --ink-2: #4e5952;
+  --ink-3: #5f6862; /* ≥ 4.5:1 on bg, surface, surface-2 and surface-sunken */
+
+  /* Listing types */
+  --offer: #0d7466;
+  --offer-ink: #ffffff;
+  --offer-soft: #d8efe9;
+  --offer-text: #0b5e53;
+  --need: #c0531c;
+  --need-ink: #ffffff;
+  --need-soft: #fbe5d5;
+  --need-text: #9a3f10;
+
+  --danger: #b42318;
+  --danger-soft: #fde7e4;
+  --warning-soft: #fdf1d2;
+  --warning-ink: #6b4a00;
+  --focus: #2f7dd1;
+
+  /* Spacing 4/8/12/16/24/32 (+ larger layout steps) */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+
+  /* Radii */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-xl: 26px;
+  --r-pill: 999px;
+
+  /* Shadows (warm-tinted) */
+  --shadow-1: 0 1px 2px rgb(74 52 24 / 0.06), 0 1px 1px rgb(74 52 24 / 0.04);
+  --shadow-2: 0 1px 2px rgb(74 52 24 / 0.05), 0 6px 18px -8px rgb(74 52 24 / 0.18);
+  --shadow-3: 0 2px 4px rgb(74 52 24 / 0.06), 0 18px 40px -16px rgb(74 52 24 / 0.32);
+
+  /* Typography */
+  --font-display: "Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --fs-xs: 0.8125rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem);
+  --fs-xl: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+  --fs-2xl: clamp(1.625rem, 1.25rem + 1.6vw, 2.25rem);
+  --fs-3xl: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
+  --lh-tight: 1.2;
+  --lh: 1.55;
+
+  /* Interaction */
+  --tap: 44px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur: 180ms;
+
+  /* Layout */
+  --container: 1200px;
+  --sidebar: 300px;
+  --header-h: 64px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --brand: #5cc192;
+    --brand-strong: #7fd3ab;
+    --brand-ink: #0d1a13;
+    --brand-soft: #1d3329;
+
+    --bg: #121815;
+    --bg-accent: #18201c;
+    --surface: #1a221e;
+    --surface-2: #212b26;
+    --surface-sunken: #161d19;
+    --line: #2c3832;
+    --line-strong: #3c4a43;
+    --field-line: #66766d;
+
+    --ink: #ece7dc;
+    --ink-2: #b8b5aa;
+    --ink-3: #959589;
+
+    --offer: #3fc1ab;
+    --offer-ink: #06201b;
+    --offer-soft: #173430;
+    --offer-text: #6fd6c3;
+    --need: #f28b54;
+    --need-ink: #2a1206;
+    --need-soft: #3a2519;
+    --need-text: #f6a77c;
+
+    --danger: #ff8a7a;
+    --danger-soft: #3b1f1b;
+    --warning-soft: #3a3020;
+    --warning-ink: #f3d79b;
+    --focus: #7ab8ff;
+
+    --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
+    --shadow-2: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 20px -10px rgb(0 0 0 / 0.5);
+    --shadow-3: 0 2px 4px rgb(0 0 0 / 0.3), 0 20px 44px -16px rgb(0 0 0 / 0.65);
+  }
+}

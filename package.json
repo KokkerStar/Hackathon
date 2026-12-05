@@ -1,0 +1,12 @@
+{
+  "name": "swap-it",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:js": "node --test \"tests/js/*.test.mjs\"",
+    "test:e2e": "playwright test --trace off"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}

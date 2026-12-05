@@ -1,0 +1,25 @@
+{
+  "name": "Swap it – sąsiedzka tablica usług",
+  "short_name": "Swap it",
+  "description": "Nie marnuj – podaj dalej. Oferuj swoje umiejętności i znajdź pomoc w okolicy.",
+  "lang": "pl",
+  "dir": "ltr",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f8f3ea",
+  "theme_color": "#1f5c43",
+  "categories": ["lifestyle", "social"],
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "assets/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Dodaj ogłoszenie", "short_name": "Dodaj", "url": "./new.html", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Moje", "url": "./me.html", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

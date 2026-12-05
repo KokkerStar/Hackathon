@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Zaloguj się – Swap it</title>
+  <meta name="description" content="Zaloguj się do Swap it, aby dodawać ogłoszenia, głosować i przejmować oferty sąsiadów.">
+  <meta name="theme-color" content="#1f5c43" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121815" media="(prefers-color-scheme: dark)">
+  <link rel="preload" href="assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/layout.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <script type="module" src="assets/js/pages/auth.js"></script>
+</head>
+<body class="page-auth" data-auth="login">
+  <a class="skip-link" href="#auth-form">Przejdź do formularza</a>
+  <header class="site-header" id="site-header">
+    <div class="site-header__inner container"><span class="brand"><span class="brand__name">Swap <em>it</em></span></span></div>
+  </header>
+
+  <main class="container" id="main">
+    <div class="auth-layout">
+    <section class="auth-card" aria-labelledby="auth-title">
+      <h1 class="auth-card__title" id="auth-title">Zaloguj się</h1>
+      <p class="auth-card__lead">Witaj z powrotem. Zaloguj się, aby dodawać ogłoszenia i głosować.</p>
+      <div id="form-error" class="form-error" role="alert" hidden></div>
+      <form id="auth-form" novalidate>
+        <div class="field"><label class="field__label" for="email">Adres e-mail</label><input class="input" id="email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="190" required aria-describedby="email-error"><p class="field-error" id="email-error" hidden></p></div>
+        <div class="field"><label class="field__label" for="password">Hasło</label><input class="input" id="password" name="password" type="password" autocomplete="current-password" required aria-describedby="password-error"><p class="field-error" id="password-error" hidden></p></div>
+        <button class="btn btn--primary btn--block" type="submit" id="submit">Zaloguj się</button>
+      </form>
+      <p class="auth-card__alt">Nie masz konta? <a id="alt-link" href="register.html">Zarejestruj się</a></p>
+    </section>
+      <aside class="auth-aside" aria-labelledby="auth-aside-title">
+        <p class="hero__eyebrow">Nie marnuj – podaj dalej</p>
+        <h2 class="auth-aside__title" id="auth-aside-title">Dobrze, że wracasz</h2>
+        <p class="auth-aside__lead">Sąsiedzi mogli już czegoś potrzebować – albo zaoferować coś, czego szukasz.</p>
+        <ul class="auth-perks">
+          <li><span class="auth-perks__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg></span><span><strong>Oferuj, co umiesz.</strong> Korepetycje, drobne naprawy, opieka nad psem – nic się nie marnuje.</span></li>
+          <li><span class="auth-perks__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></span><span><strong>Szukaj pomocy tuż obok.</strong> Filtruj po mieście, odległości, cenie i terminie.</span></li>
+          <li><span class="auth-perks__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13"/></svg></span><span><strong>Jedno kliknięcie i podajesz dalej.</strong> „Przejmuję” wymienia kontakty, a ogłoszenie znika z tablicy.</span></li>
+        </ul>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer container">
+    <p>Swap it – nie marnuj czasu, umiejętności ani rzeczy. Pomagajmy sobie po sąsiedzku.</p>
+  </footer>
+</body>
+</html>
