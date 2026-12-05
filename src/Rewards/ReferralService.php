@@ -65,7 +65,12 @@ final class ReferralService
         return $id === false ? null : (int) $id;
     }
 
-    /** Pays the referrer on the referred user's first listing; once-only, independent of the listing reward cap. */
+    /**
+     * Pays the referrer on the referred user's first listing; once-only, independent of the listing reward cap.
+     * Lock order: ListingService::create already locked both rows (referrer and referred) in ascending id
+     * order at the start of the transaction, so the FOR UPDATEs below re-acquire held locks and cannot
+     * deadlock with CompletionService (also ascending).
+     */
     public function onFirstListing(int $userId): void
     {
         $st = $this->pdo->prepare('SELECT display_name, referred_by, referral_rewarded_at FROM users WHERE id = ? FOR UPDATE');

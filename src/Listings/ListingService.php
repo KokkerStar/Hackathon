@@ -20,6 +20,23 @@ final class ListingService
     {
     }
 
+    /**
+     * Locks every users row this create may credit, in ascending id order, before anything else in the
+     * transaction (the listing INSERT already takes a shared FK lock on the author's row).
+     * A referred user always registered after the referrer, so referred -> referrer would be a DESCENDING
+     * lock order and could deadlock with CompletionService, which locks payer and provider ascending.
+     * The referrer row is only needed while the referral bonus is still unpaid.
+     */
+    private function lockWallets(PDO $pdo, int $userId): void
+    {
+        $st = $pdo->prepare('SELECT referred_by FROM users WHERE id = ? AND referral_rewarded_at IS NULL');
+        $st->execute([$userId]);
+        $referrer = $st->fetchColumn();
+        $ids = $referrer === false || $referrer === null ? [$userId] : [$userId, (int) $referrer];
+        $in = implode(', ', array_fill(0, count($ids), '?'));
+        $pdo->prepare("SELECT id FROM users WHERE id IN ($in) ORDER BY id FOR UPDATE")->execute($ids);
+    }
+
     /** @return int id of the new listing */
     public function create(int $userId, array $input): int
     {
@@ -29,6 +46,7 @@ final class ListingService
 
         $pdo->beginTransaction();
         try {
+            $this->lockWallets($pdo, $userId);
             $st = $pdo->prepare(
                 'INSERT INTO listings (user_id, type, category_id, title, description, price_type, price_amount, city_id, lat, lng, available_from, available_to) '
                 . 'VALUES (:user_id, :type, :category_id, :title, :description, :price_type, :price_amount, :city_id, :lat, :lng, :available_from, :available_to)'
