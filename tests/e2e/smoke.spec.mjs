@@ -96,12 +96,12 @@ test('board → sort fallback → add listing → vote → take → author sees 
   await expect(up.locator('.vote-btn__count')).toHaveText('1');
   await expect(card.locator('.votes')).not.toHaveAttribute('aria-busy', 'true');
 
-  // 6. "Przejmuję" → confirm → the card disappears from the board (and stays gone after reload).
-  await card.getByRole('button', { name: 'Przejmuję' }).click();
+  // 6. "Przyjmuję" → confirm → the card disappears from the board (and stays gone after reload).
+  await card.getByRole('button', { name: 'Przyjmuję' }).click();
   const takeSheet = page.getByRole('dialog', { name: 'Przejmujesz ogłoszenie' });
   await expect(takeSheet).toBeVisible();
   await takeSheet.getByLabel(/Wiadomość do autora/).fill('Odbiorę jutro po 18.');
-  await takeSheet.getByRole('button', { name: 'Tak, przejmuję' }).click();
+  await takeSheet.getByRole('button', { name: 'Tak, Przyjmuję' }).click();
   await expect(page.locator('.toasts')).toContainText('Przejęte!');
   await expect(card).toHaveCount(0);
   await page.reload();
@@ -173,7 +173,7 @@ test('polish: installable, local fonts, network-error retry, stale vote, focus a
   await expect(page.locator('#results .card:not(.card--skeleton)').first()).toBeVisible();
 
   // Logged-in edge cases: a vote on a listing that is no longer active removes its card,
-  // and after "Przejmuję" on the listing page focus moves to the new contact card.
+  // and after "Przyjmuję" on the listing page focus moves to the new contact card.
   await register(page, { email: `c-${run}@e2e.test`, name: `Cezary E2E ${run.slice(-4)}` });
   await page.goto('index.html?sort=newest&type=offer');
   const first = page.locator('#results .card:not(.card--skeleton)').first();
@@ -190,7 +190,7 @@ test('polish: installable, local fonts, network-error retry, stale vote, focus a
 
   const nextHref = await page.locator('#results .card:not(.card--skeleton) .card__link').first().getAttribute('href');
   await page.goto(nextHref);
-  await page.getByRole('button', { name: /^(Przejmuję|Pomogę)$/ }).click();
+  await page.getByRole('button', { name: /^(Przyjmuję|Pomogę)$/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: /^Tak,/ }).click();
   await expect(page.locator('#listing-actions .contact')).toBeVisible();
   await expect(page.locator('#listing-actions .contact')).toBeFocused();

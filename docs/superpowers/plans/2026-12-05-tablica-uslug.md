@@ -287,7 +287,7 @@ tests/
   - `voteState.js`: `applyVote(state: {upvotes, downvotes, my_vote}, clicked: -1|1): {upvotes, downvotes, my_vote}` – ta sama tabela co `VoteService::transition` (kliknięcie aktywnej łapki = cofnięcie); używane do optymistycznej aktualizacji, przy błędzie API przywracany jest poprzedni stan i toast
   - `reorderAfterVote(items: Item[], changed: Item, sort: string): Item[]` – przy `popular` przestawia kartę wg `score DESC, created_at DESC`; przy innych sortowaniach zwraca `items` bez zmian. Zmiana pozycji animowana techniką FLIP.
   - `voteButtons(item, { onChange }): HTMLElement` – dwa przyciski z `aria-pressed` i licznikami, `disabled` do czasu odpowiedzi; niezalogowany → `login.html?next=…`; na własnym ogłoszeniu przyciski nieaktywne z podpowiedzią
-  - Przejęcie: etykieta zależna od typu (oferta → „Przejmuję”, potrzeba → „Pomogę”), arkusz potwierdzenia z opcjonalną wiadomością; sukces → karta znika z animacją + toast „Przejęte! Kontakt do autora znajdziesz w zakładce Moje”; `409` → toast „Ktoś już przejął to ogłoszenie” i usunięcie karty
+  - Przejęcie: etykieta zależna od typu (oferta → „Przyjmuję”, potrzeba → „Pomogę”), arkusz potwierdzenia z opcjonalną wiadomością; sukces → karta znika z animacją + toast „Przejęte! Kontakt do autora znajdziesz w zakładce Moje”; `409` → toast „Ktoś już przejął to ogłoszenie” i usunięcie karty
   - `me.html`: zakładki „Moje ogłoszenia” (aktywne / przejęte / zamknięte – z edycją i zamykaniem) oraz „Przejęte przeze mnie” z danymi kontaktowymi
 
 - [ ] **Step 1: Napisz testy JS:**
@@ -297,7 +297,7 @@ tests/
   - `reorderAfterVote` przy `popular` przesuwa kartę ze `score` 5 nad kartę ze `score` 4; przy `newest` kolejność bez zmian
 - [ ] **Step 2:** `node --test tests/js` → FAIL.
 - [ ] **Step 3:** Zaimplementuj.
-- [ ] **Step 4:** `node --test tests/js` → PASS; ręcznie: dwie przeglądarki, przejęcie w jednej, kliknięcie „Przejmuję” w drugiej → toast o zajętym ogłoszeniu.
+- [ ] **Step 4:** `node --test tests/js` → PASS; ręcznie: dwie przeglądarki, przejęcie w jednej, kliknięcie „Przyjmuję” w drugiej → toast o zajętym ogłoszeniu.
 - [ ] **Step 5: Commit** `feat: voting and takeover UI, my activity page`
 
 ## Etap 4 – Jakość i prezentacja
@@ -311,7 +311,7 @@ tests/
 **Interfaces:**
 - Produces: spójny wygląd na 390 / 768 / 1280 px; manifest (instalowalna strona; bez service workera **[ZAŁ]**); stany ładowania (skeletony), pusty i błąd sieci z „Spróbuj ponownie”; widoczny focus, kontrast WCAG AA, `aria-live` dla toastów i liczby wyników; `prefers-reduced-motion` wyłącza animacje.
 
-- [ ] **Step 1: Napisz test e2e** (Playwright, viewport 390×844, geolokalizacja odmówiona): tablica pokazuje ≥ 1 kartę → sort „Najbliżej” bez miasta pokazuje komunikat i stosuje „Popularne” → rejestracja użytkownika A → dodanie ogłoszenia z tytułem `<b>Źdźbło</b> test` (wyświetla się dosłownie, bez pogrubienia) → wylogowanie, rejestracja B → łapka w górę zwiększa licznik → „Przejmuję” → karta znika z tablicy → A w „Moje → przejęte” widzi B.
+- [ ] **Step 1: Napisz test e2e** (Playwright, viewport 390×844, geolokalizacja odmówiona): tablica pokazuje ≥ 1 kartę → sort „Najbliżej” bez miasta pokazuje komunikat i stosuje „Popularne” → rejestracja użytkownika A → dodanie ogłoszenia z tytułem `<b>Źdźbło</b> test` (wyświetla się dosłownie, bez pogrubienia) → wylogowanie, rejestracja B → łapka w górę zwiększa licznik → „Przyjmuję” → karta znika z tablicy → A w „Moje → przejęte” widzi B.
 - [ ] **Step 2:** `npx playwright test --trace off` → FAIL.
 - [ ] **Step 3:** Dopracowanie wizualne i brakujących stanów (skill `frontend-design`).
 - [ ] **Step 4:** `npx playwright test --trace off` → PASS; Lighthouse na tablicy: Accessibility ≥ 90, Performance ≥ 85.

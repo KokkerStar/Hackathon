@@ -1,4 +1,4 @@
-// "Przejmuję" / "Pomogę": button + confirmation sheet (native <dialog>) with an optional message.
+// "Przyjmuję" / "Pomogę": button + confirmation sheet (native <dialog>) with an optional message.
 import { apiSend } from '../lib/api.js';
 import { h } from '../lib/dom.js';
 import { hasSession, goToLogin, isAuthError } from '../lib/auth.js';
@@ -6,8 +6,8 @@ import { icon } from './icons.js';
 import { toast } from './toast.js';
 
 const MESSAGE_MAX = 500;
-const LABEL = { offer: 'Przejmuję', need: 'Pomogę' };
-const CONFIRM = { offer: 'Tak, przejmuję', need: 'Tak, pomogę' };
+const LABEL = { offer: 'Przyjmuję', need: 'Pomogę' };
+const CONFIRM = { offer: 'Tak, Przyjmuję', need: 'Tak, pomogę' };
 const SHEET_TITLE = { offer: 'Przejmujesz ogłoszenie', need: 'Zgłaszasz się do pomocy' };
 const SHEET_LEAD = {
   offer: 'Autor dostanie Twój kontakt, a Ty jego. Ogłoszenie zniknie z tablicy – nikt inny go już nie przejmie.',

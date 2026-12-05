@@ -163,7 +163,7 @@ function statusPill(status) {
 
 const EMPTY = {
   active: ['Nie masz aktywnych ogłoszeń', 'Masz wolną chwilę, narzędzie albo umiejętność? Podaj dalej – sąsiedzi czekają.', 'new.html', 'Dodaj ogłoszenie'],
-  taken: ['Nikt jeszcze nie przejął Twoich ogłoszeń', 'Gdy ktoś kliknie „Przejmuję” lub „Pomogę”, zobaczysz tu jego kontakt.', null, null],
+  taken: ['Nikt jeszcze nie przejął Twoich ogłoszeń', 'Gdy ktoś kliknie „Przyjmuję” lub „Pomogę”, zobaczysz tu jego kontakt.', null, null],
   closed: ['Brak zamkniętych ogłoszeń', 'Ogłoszenia, które zamkniesz, trafią tutaj.', null, null],
   takeovers: ['Jeszcze niczego nie przejęłaś/przejąłeś', 'Przejrzyj tablicę – może ktoś w okolicy potrzebuje właśnie Twojej pomocy.', 'index.html', 'Przeglądaj tablicę'],
 };
