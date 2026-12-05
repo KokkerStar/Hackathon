@@ -6,6 +6,8 @@ use App\Controllers\AuthController;
 use App\Controllers\CategoryController;
 use App\Controllers\CityController;
 use App\Controllers\ListingController;
+use App\Controllers\MeController;
+use App\Controllers\TakeoverController;
 use App\Controllers\VoteController;
 use App\Http\Router;
 
@@ -20,6 +22,10 @@ $router->add('PATCH', '/api/listings/{id}', [new ListingController(), 'update'])
 $router->add('DELETE', '/api/listings/{id}', [new ListingController(), 'close']);
 
 $router->add('PUT', '/api/listings/{id}/vote', [new VoteController(), 'vote']);
+$router->add('POST', '/api/listings/{id}/take', [new TakeoverController(), 'take']);
+
+$router->add('GET', '/api/me/listings', [new MeController(), 'listings']);
+$router->add('GET', '/api/me/takeovers', [new MeController(), 'takeovers']);
 
 $router->add('POST', '/api/auth/register', [new AuthController(), 'register']);
 $router->add('POST', '/api/auth/login', [new AuthController(), 'login']);
