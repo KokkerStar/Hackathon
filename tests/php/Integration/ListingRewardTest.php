@@ -39,26 +39,15 @@ final class ListingRewardTest extends HttpServerTestCase
         return [$b['user']['id'], $b['csrf_token']];
     }
 
-    public function testCreatingListingRewards5Sc(): void
+    public function test_creating_listing_grants_no_sc(): void
     {
         [$uid, $csrf] = $this->signUp();
-        [$s, $b] = $this->create($csrf, 'LR Pierwsze');
-        $this->assertSame(201, $s);
-        $this->assertSame(105, (int) self::$pdo->query("SELECT sc_balance FROM users WHERE id = $uid")->fetchColumn());
-        $row = self::$pdo->query("SELECT * FROM sc_transactions WHERE user_id = $uid AND kind = 'listing_reward'")->fetch();
-        $this->assertSame(5, (int) $row['amount']);
-        $this->assertSame($b['id'], (int) $row['listing_id']);
-        $this->assertSame('Za wystawienie ogłoszenia „LR Pierwsze”', $row['description']);
-    }
-
-    public function testFourthListingSameDayNotRewarded(): void
-    {
-        [$uid, $csrf] = $this->signUp();
-        for ($i = 1; $i <= 4; $i++) {
-            [$s] = $this->create($csrf, "LR Ogłoszenie $i");
+        foreach (['LR Pierwsze', 'LR Drugie', 'LR Trzecie', 'LR Czwarte'] as $title) {
+            [$s] = $this->create($csrf, $title);
             $this->assertSame(201, $s);
         }
-        $this->assertSame(115, (int) self::$pdo->query("SELECT sc_balance FROM users WHERE id = $uid")->fetchColumn());
-        $this->assertSame(3, (int) self::$pdo->query("SELECT COUNT(*) FROM sc_transactions WHERE user_id = $uid AND kind = 'listing_reward'")->fetchColumn());
+        $this->assertSame(100, (int) self::$pdo->query("SELECT sc_balance FROM users WHERE id = $uid")->fetchColumn());
+        $kinds = self::$pdo->query("SELECT kind FROM sc_transactions WHERE user_id = $uid")->fetchAll(\PDO::FETCH_COLUMN);
+        $this->assertSame(['signup_bonus'], $kinds);
     }
 }

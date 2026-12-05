@@ -40,8 +40,8 @@ export function formatWeekRange(startsOn, endsOn) {
   return range ? `Tydzień ${range}` : '';
 }
 
-/** Bonus the provider gets from Swap it for every completed takeover (CompletionService::COMPLETION_BONUS). */
-export const COMPLETION_BONUS = 10;
+/** Swap it pays this to the referrer when the referred person completes their first transaction. */
+export const REFERRAL_BONUS = 150;
 
 /** Paid listing = "fixed", or "negotiable" with an amount; free / exchange never move SC. */
 export function isPriced({ price_type: type, price_amount: amount } = {}) {
@@ -52,16 +52,14 @@ export function isPriced({ price_type: type, price_amount: amount } = {}) {
 /**
  * What taking a listing means for the viewer's Swapcoins (take sheet copy).
  * viewerRole is "taker": the sheet is only shown to people who are not the author.
- * Offer → the taker pays the author; need → the author pays the taker (who also gets the bonus).
+ * Offer → the taker pays the author; need → the author pays the taker. Unpriced listings move nothing.
  */
 export function paymentSummary(listing, viewerRole = 'taker') {
-  const need = listing?.type === 'need';
-  const bonus = formatSc(COMPLETION_BONUS);
   if (viewerRole === 'taker' && isPriced(listing ?? {})) {
     const amount = formatSc(listing.price_amount);
-    return need ? `Otrzymasz ${amount} + ${bonus} bonusu po realizacji.` : `Zapłacisz ${amount} po potwierdzeniu realizacji.`;
+    return listing.type === 'need' ? `Otrzymasz ${amount} po potwierdzeniu realizacji.` : `Zapłacisz ${amount} po potwierdzeniu realizacji.`;
   }
-  return need ? `Za realizację dostaniesz ${bonus} bonusu.` : `Za realizację wykonawca dostaje ${bonus} bonusu.`;
+  return 'To ogłoszenie nie przenosi Swapcoinów – rozliczacie się bez SC.';
 }
 
 /** Referral code from a location.search string ("?ref=ab12" → "AB12"), or "". */
@@ -71,10 +69,9 @@ export function referralFromSearch(search) {
 
 /** Body of the "Potwierdzić realizację?" dialog shown to the payer. */
 export function completionSummary(listing, providerName = '') {
-  const bonus = formatSc(COMPLETION_BONUS);
-  if (!isPriced(listing ?? {})) return `Wykonawca otrzyma ${bonus} bonusu od Swap it.`;
+  if (!isPriced(listing ?? {})) return 'Swapcoiny nie zmieniają właściciela – potwierdzasz tylko wykonanie.';
   const who = String(providerName ?? '').trim() || 'Wykonawca';
-  return `${who} otrzyma ${formatSc(listing.price_amount)} z Twojego portfela, a dodatkowo ${bonus} bonusu od Swap it.`;
+  return `${who} otrzyma ${formatSc(listing.price_amount)} z Twojego portfela.`;
 }
 
 /**

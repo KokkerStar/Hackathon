@@ -48,3 +48,9 @@ test('formatWeekRange: "Tydzień 30 lis – 6 gru"', () => {
   assert.equal(formatWeekRange('2026-12-07', '2026-12-13'), 'Tydzień 7–13 gru');
   assert.equal(formatWeekRange(null, null), '');
 });
+
+test('REFERRAL_BONUS is 150 and COMPLETION_BONUS is gone', async () => {
+  const m = await import('../../public/assets/js/lib/wallet.js');
+  assert.equal(m.REFERRAL_BONUS, 150);
+  assert.equal('COMPLETION_BONUS' in m, false);
+});

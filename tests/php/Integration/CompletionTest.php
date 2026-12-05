@@ -93,7 +93,7 @@ final class CompletionTest extends HttpServerTestCase
         return [$lid, $aid, $tid];
     }
 
-    public function testTakerCompletesPricedOfferTransfersAmountAndBonus(): void
+    public function testTakerCompletesPricedOfferTransfersAmountOnly(): void
     {
         [$lid, $aid, $tid] = $this->scenario('offer', 520, 0, 1000);
         $authorBefore = $this->balance($aid);
@@ -103,9 +103,9 @@ final class CompletionTest extends HttpServerTestCase
         $this->assertSame(200, $s, json_encode($b));
         $this->assertSame(['listing_id' => $lid, 'amount' => 520, 'balance' => $takerBefore - 520], $b);
         $this->assertSame($takerBefore - 520, $this->balance($tid));
-        $this->assertSame($authorBefore + 530, $this->balance($aid));
-        $kinds = self::$pdo->query("SELECT kind, amount FROM sc_transactions WHERE listing_id = $lid AND kind <> 'listing_reward' ORDER BY id")->fetchAll(\PDO::FETCH_KEY_PAIR);
-        $this->assertSame(['order_payment' => -520, 'order_earning' => 520, 'completion_bonus' => 10], array_map('intval', $kinds));
+        $this->assertSame($authorBefore + 520, $this->balance($aid));
+        $kinds = self::$pdo->query("SELECT kind, amount FROM sc_transactions WHERE listing_id = $lid ORDER BY id")->fetchAll(\PDO::FETCH_KEY_PAIR);
+        $this->assertSame(['order_payment' => -520, 'order_earning' => 520], array_map('intval', $kinds));
         $desc = self::$pdo->query("SELECT description FROM sc_transactions WHERE listing_id = $lid AND kind = 'order_payment'")->fetchColumn();
         $this->assertSame('Opłata za „CP Zlecenie”', $desc);
         $this->assertNotNull(self::$pdo->query("SELECT completed_at FROM takeovers WHERE listing_id = $lid")->fetchColumn());
@@ -121,10 +121,10 @@ final class CompletionTest extends HttpServerTestCase
         $this->assertSame(200, $s, json_encode($b));
         $this->assertSame($a0 - 300, $b['balance']);
         $this->assertSame($a0 - 300, $this->balance($aid));
-        $this->assertSame($t0 + 310, $this->balance($tid));
+        $this->assertSame($t0 + 300, $this->balance($tid));
     }
 
-    public function testFreeListingCompletionPaysBonusOnly(): void
+    public function testFreeListingCompletionMovesNothing(): void
     {
         [$lid, $aid, $tid] = $this->scenario('offer', null);
         $a0 = $this->balance($aid);
@@ -134,8 +134,45 @@ final class CompletionTest extends HttpServerTestCase
         $this->assertSame(200, $s, json_encode($b));
         $this->assertSame(0, $b['amount']);
         $this->assertSame($t0, $this->balance($tid));
-        $this->assertSame($a0 + 10, $this->balance($aid));
-        $this->assertSame(1, (int) self::$pdo->query("SELECT COUNT(*) FROM sc_transactions WHERE listing_id = $lid AND kind <> 'listing_reward'")->fetchColumn());
+        $this->assertSame($a0, $this->balance($aid));
+        $this->assertSame(0, (int) self::$pdo->query("SELECT COUNT(*) FROM sc_transactions WHERE listing_id = $lid")->fetchColumn());
+        $this->assertNotNull(self::$pdo->query("SELECT completed_at FROM takeovers WHERE listing_id = $lid")->fetchColumn());
+    }
+
+    public function testFreeCompletionDoesNotPayReferral(): void
+    {
+        [$rid] = $this->signUp('referrer@comp.test');
+        [$lid, , $tid] = $this->scenario('offer', null);
+        self::$pdo->exec("UPDATE users SET referred_by = $rid WHERE id = $tid");
+        $r0 = $this->balance($rid);
+        [$s] = $this->complete($lid, $this->login('taker@comp.test'));
+        $this->assertSame(200, $s);
+        $this->assertSame($r0, $this->balance($rid));
+        $this->assertNull(self::$pdo->query("SELECT referral_rewarded_at FROM users WHERE id = $tid")->fetchColumn());
+    }
+
+    public function testPricedCompletionPaysReferralOnce(): void
+    {
+        [$rid] = $this->signUp('referrer@comp.test');
+        [$lid, , $tid] = $this->scenario('offer', 80);
+        self::$pdo->exec("UPDATE users SET referred_by = $rid WHERE id = $tid");
+        $r0 = $this->balance($rid);
+        [$s] = $this->complete($lid, $this->login('taker@comp.test'));
+        $this->assertSame(200, $s);
+        $this->assertSame($r0 + 150, $this->balance($rid));
+        $this->assertNotNull(self::$pdo->query("SELECT referral_rewarded_at FROM users WHERE id = $tid")->fetchColumn());
+    }
+
+    public function testPricedCompletionBetweenSameReferrerUsersDoesNotPay(): void
+    {
+        [$rid] = $this->signUp('referrer@comp.test');
+        [$lid, $aid, $tid] = $this->scenario('offer', 80);
+        self::$pdo->exec("UPDATE users SET referred_by = $rid WHERE id IN ($aid, $tid)");
+        $r0 = $this->balance($rid);
+        [$s] = $this->complete($lid, $this->login('taker@comp.test'));
+        $this->assertSame(200, $s);
+        $this->assertSame($r0, $this->balance($rid));
+        $this->assertSame(0, (int) self::$pdo->query("SELECT COUNT(*) FROM users WHERE id IN ($aid, $tid) AND referral_rewarded_at IS NOT NULL")->fetchColumn());
     }
 
     public function testNonPayerGets403(): void
@@ -203,7 +240,7 @@ final class CompletionTest extends HttpServerTestCase
     public function testTakePricedNeedWhenAuthorCannotPay402(): void
     {
         [, $acsrf] = $this->signUp('author@comp.test');
-        $lid = $this->create($acsrf, 'need', 5000); // author has ~105 SC
+        $lid = $this->create($acsrf, 'need', 5000); // author has 100 SC
         [$tid, $tcsrf] = $this->signUp('taker@comp.test');
         $this->topUp($tid, 10000); // the taker's own money does not matter for a need
         [$s, $b] = $this->take($lid, $tcsrf);
@@ -217,8 +254,8 @@ final class CompletionTest extends HttpServerTestCase
     public function testTakePricedNeedWhenAuthorCanPay201(): void
     {
         [$aid, $acsrf] = $this->signUp('author@comp.test');
-        $lid = $this->create($acsrf, 'need', 105); // exactly the author's balance (100 + 5 listing reward)
-        $this->assertSame(105, $this->balance($aid));
+        $lid = $this->create($acsrf, 'need', 100); // exactly the author's balance (signup bonus)
+        $this->assertSame(100, $this->balance($aid));
         [, $tcsrf] = $this->signUp('taker@comp.test');
         [$s, $b] = $this->take($lid, $tcsrf);
         $this->assertSame(201, $s, json_encode($b));
@@ -312,7 +349,75 @@ final class CompletionTest extends HttpServerTestCase
             }
         }
         $this->assertSame($t0 - 200, $this->balance($tid));
-        $this->assertSame($a0 + 210, $this->balance($aid));
-        $this->assertSame(3, (int) self::$pdo->query("SELECT COUNT(*) FROM sc_transactions WHERE listing_id = $lid AND kind <> 'listing_reward'")->fetchColumn());
+        $this->assertSame($a0 + 200, $this->balance($aid));
+        $this->assertSame(2, (int) self::$pdo->query("SELECT COUNT(*) FROM sc_transactions WHERE listing_id = $lid")->fetchColumn());
+    }
+
+    public function testConcurrentCompletionsOfSameReferredUserPayReferrerOnce(): void
+    {
+        [, $c1] = $this->signUp('author@comp.test');
+        $l1 = $this->create($c1, 'offer', 50, 'CP Zlecenie 1');
+        [, $c2] = $this->signUp('author2@comp.test');
+        $l2 = $this->create($c2, 'offer', 50, 'CP Zlecenie 2');
+        [$rid] = $this->signUp('referrer@comp.test');
+        [$tid, $tcsrf] = $this->signUp('taker@comp.test');
+        $this->topUp($tid, 1000);
+        $this->assertSame(201, $this->take($l1, $tcsrf)[0]);
+        $this->assertSame(201, $this->take($l2, $tcsrf)[0]);
+        self::$pdo->exec("UPDATE users SET referred_by = $rid WHERE id = $tid");
+        $r0 = $this->balance($rid);
+
+        $root = dirname(__DIR__, 3);
+        $start = sys_get_temp_dir() . '/cpstart_' . bin2hex(random_bytes(6));
+        $procs = [];
+        try {
+            foreach ([$l1, $l2] as $i => $lid) {
+                $p = proc_open(
+                    [PHP_BINARY, __DIR__ . '/fixtures/complete_worker.php', (string) $tid, (string) $lid, $start],
+                    [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+                    $pipes,
+                    $root,
+                    array_merge(getenv(), ['DB_NAME' => 'swapit_test'])
+                );
+                $this->assertIsResource($p, 'proc_open failed');
+                $procs[$i] = [$p, $pipes];
+            }
+            foreach ($procs as $i => [, $pipes]) {
+                if (fgets($pipes[1]) !== "ready\n") {
+                    $this->fail("worker $i did not become ready");
+                }
+            }
+            // Hold the referrer row so both workers take their snapshot and then queue on the lock: the loser must
+            // re-read the referred user's state as current, not from its stale snapshot.
+            self::$pdo->beginTransaction();
+            self::$pdo->query("SELECT id FROM users WHERE id = $rid FOR UPDATE")->fetchAll();
+            touch($start);
+            usleep(1_000_000);
+            self::$pdo->commit();
+            foreach ($procs as $i => [$p, $pipes]) {
+                $out = stream_get_contents($pipes[1]);
+                $err = stream_get_contents($pipes[2]);
+                fclose($pipes[1]);
+                fclose($pipes[2]);
+                $procs[$i] = null;
+                $this->assertSame(0, proc_close($p), "worker $i failed: $err | $out");
+                $this->assertTrue(json_decode(trim($out), true)['ok'] ?? false, "worker $i: $out");
+            }
+        } finally {
+            foreach ($procs as $entry) {
+                if ($entry !== null) {
+                    foreach ($entry[1] as $pipe) {
+                        if (is_resource($pipe)) {
+                            fclose($pipe);
+                        }
+                    }
+                    @proc_terminate($entry[0]);
+                    @proc_close($entry[0]);
+                }
+            }
+            @unlink($start);
+        }
+        $this->assertSame(1, (int) self::$pdo->query("SELECT COUNT(*) FROM sc_transactions WHERE user_id = $rid AND kind = 'referral_bonus'")->fetchColumn());
+        $this->assertSame($r0 + 150, $this->balance($rid));
     }
 }

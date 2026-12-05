@@ -1,5 +1,5 @@
-// Swapcoiny end to end on a 390×844 phone: referral → welcome bonus → listing reward → quest claim,
-// then a priced offer taken and confirmed in "Moje". Fresh users keep every balance assertion exact.
+// Swapcoiny v2 end to end on a 390×844 phone: referral → welcome bonus → listing earns nothing → a free first transaction
+// pays nothing (quest claim still works) → the first priced transaction with a third party pays the referrer 150 SC, then a priced offer taken and confirmed in "Moje". Fresh users keep every balance assertion exact.
 // Run: npx playwright test tests/e2e/swapcoins.spec.mjs --trace off (own DB swapit_e2e, see playwright.config.mjs)
 import { test, expect } from '@playwright/test';
 
@@ -9,6 +9,7 @@ const user = (prefix, label) => ({ email: `${prefix}-${run}@e2e.test`, name: `${
 const referred = user('sc1', 'Zaproszona');
 const author = user('sc2', 'Autor');
 const taker = user('sc3', 'Przejmujący');
+const third = user('sc6', 'Trzecia');
 const PRICE = 80;
 
 test.describe.configure({ mode: 'serial' });
@@ -31,7 +32,8 @@ async function login(page, u, next = 'me.html') {
   await page.getByLabel('Adres e-mail').fill(u.email);
   await page.getByLabel('Hasło').fill(u.password ?? PASSWORD);
   await page.getByRole('button', { name: 'Zaloguj się' }).click();
-  await expect(page).toHaveURL(new RegExp(next.replace('.', '\\.')));
+  // Anchor on '/' so the login page itself (login.html?next=…) does not already match.
+  await expect(page).toHaveURL(new RegExp(`/${next.replace('.', '\\.')}$`));
 }
 
 async function logout(page) {
@@ -49,14 +51,20 @@ test('logged out: no balance chip on the board, profile redirects to login', asy
   await expect(chip(page)).toHaveCount(0);
 });
 
-test('referral link → 100 SC → listing +5 → quest +20 → history', async ({ page }) => {
-  // Anna (demo user) has a referral link on her profile.
+test('referral link → 100 SC → listing earns nothing → free deal pays nothing, quest +20 → priced deal pays the referrer 150 SC', async ({ page }) => {
+  // Anna (demo user) has a referral link on her profile; the wallet tiles explain how SC are earned.
   await login(page, { email: 'anna.kowalska@example.pl', password: 'demo1234' }, 'profile.html');
+  const earn = page.getByRole('list', { name: 'Jak zdobyć Swapcoiny' });
+  await expect(earn).toContainText('+150 SC');
+  await expect(earn).toContainText('Cena zlecenia');
   await expect(page.getByRole('heading', { name: 'Poleć znajomym' })).toBeVisible();
+  await expect(page.locator('#referral')).toContainText('pierwszą płatną transakcję z kimś innym niż Ty');
   const link = await page.locator('#ref-link').inputValue();
   expect(link).toMatch(/register\.html\?ref=[A-Z2-9]{8}$/);
   const code = link.split('ref=')[1];
   await page.getByRole('button', { name: 'Kopiuj link' }).click();
+  await expect(chip(page)).toHaveText(/^\d+\s*SC$/);
+  const annaBefore = Number((await chip(page).innerText()).replace(/\D/g, ''));
   await logout(page);
 
   // The link pre-fills the code; the new account starts with 100 SC.
@@ -65,38 +73,110 @@ test('referral link → 100 SC → listing +5 → quest +20 → history', async 
   await register(page, referred, link.replace(/^https?:\/\/[^/]+\//, ''));
   await expectBalance(page, 100);
 
-  // First listing: +5 SC.
+  // Adding a listing earns nothing.
   await page.getByRole('link', { name: /Dodaj/ }).first().click();
-  await page.locator('label.opt', { hasText: 'Oferuję' }).click();
+  await page.locator('label.opt', { hasText: 'Szukam' }).click();
   await page.locator('label.opt', { hasText: /Naprawy/i }).click();
   await page.getByLabel('Tytuł').fill(`Pomoc z półką ${run}`);
-  await page.getByLabel('Opis').fill('Test e2e: wieszam półki i naprawiam drobiazgi.');
+  await page.getByLabel('Opis').fill('Test e2e: potrzebuję pomocy przy wieszaniu półek.');
   await page.locator('label.opt', { hasText: 'Za darmo' }).click();
   await page.getByLabel('Miasto').fill('Warszawa');
   await page.getByRole('button', { name: 'Opublikuj ogłoszenie' }).click();
   await expect(page).toHaveURL(/listing\.html\?id=\d+/);
   await page.goto('profile.html');
-  await expectBalance(page, 105);
+  await expectBalance(page, 100);
+  const history = page.locator('#history-list');
+  await expect(history).toContainText('Bonus powitalny za założenie konta');
+  await expect(history.locator('li')).toHaveCount(1);
+  await expect(history).not.toContainText('Za wystawienie ogłoszenia');
+  await logout(page);
 
-  // Weekly quest: claim "Wystaw 1 nowe ogłoszenie" → 125 SC.
-  const quest = page.locator('#quests .quest').filter({ hasText: 'Wystaw 1 nowe ogłoszenie' });
+  // A third, fresh user publishes a free offer...
+  await register(page, third);
+  const offerId = await page.evaluate(async () => {
+    const res = await fetch('api/listings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': sessionStorage.getItem('csrf') },
+      body: JSON.stringify({
+        type: 'offer', category_id: 1, title: 'Darmowa pomoc e2e', description: 'Test e2e: darmowa oferta do pierwszej transakcji.',
+        price_type: 'free', city_id: 1,
+      }),
+    });
+    return res.status === 201 ? (await res.json()).id : `status ${res.status}`;
+  });
+  expect(typeof offerId).toBe('number');
+  // ...and a priced offer (80 SC) for later.
+  const pricedId = await page.evaluate(async (price) => {
+    const res = await fetch('api/listings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': sessionStorage.getItem('csrf') },
+      body: JSON.stringify({
+        type: 'offer', category_id: 1, title: 'Płatna pomoc e2e', description: 'Test e2e: płatna oferta, pierwsza płatna transakcja poleconej.',
+        price_type: 'fixed', price_amount: price, city_id: 1,
+      }),
+    });
+    return res.status === 201 ? (await res.json()).id : `status ${res.status}`;
+  }, PRICE);
+  expect(pricedId).toEqual(expect.any(Number));
+
+  await logout(page);
+
+  // The referred user takes it and confirms in "Moje": their first transaction, but free, so no referral bonus yet.
+  await login(page, referred);
+  await expect(page.getByRole('heading', { name: 'Moje' })).toBeVisible();
+  await page.goto(`listing.html?id=${offerId}`);
+  await expect(page).toHaveURL(new RegExp(`listing\\.html\\?id=${offerId}$`));
+  await page.getByRole('button', { name: /^(Przejmuję|Pomogę)$/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /^Tak,/ }).click();
+  await expect(page.locator('#listing-actions .contact')).toBeVisible();
+  await page.goto('me.html');
+  await page.getByRole('button', { name: /^Przejęte przeze mnie/ }).click();
+  const row = page.locator('#me-list .act').filter({ hasText: 'Darmowa pomoc e2e' });
+  await row.getByRole('button', { name: 'Potwierdź realizację' }).click();
+  await page.getByRole('dialog', { name: 'Potwierdzić realizację?' }).getByRole('button', { name: 'Tak, potwierdzam' }).click();
+  await expect(row).toContainText('Zrealizowane');
+
+  // Weekly quest "Skorzystaj z 1 oferty" is now claimable: +20 SC.
+  await page.goto('profile.html');
+  await expectBalance(page, 100);
+  const quest = page.locator('#quests .quest').filter({ hasText: 'Skorzystaj z 1 oferty' });
   await quest.getByRole('button', { name: 'Odbierz 20 SC' }).click();
   await expect(page.locator('.toasts')).toContainText('+20 SC');
   await expect(quest).toContainText('Odebrano');
-  await expectBalance(page, 125);
+  await expectBalance(page, 120);
+  await expect(history).toContainText('Zadanie: Skorzystaj z 1 oferty');
+  await logout(page);
 
-  // History lists the three entries (newest first).
-  const history = page.locator('#history-list');
-  await expect(history).toContainText('Bonus powitalny za założenie konta');
-  await expect(history).toContainText(`Za wystawienie ogłoszenia „Pomoc z półką ${run}”`);
-  await expect(history).toContainText('Zadanie: Wystaw 1 nowe ogłoszenie');
-  await expect(history).toContainText('+100 SC');
-  await expect(history).toContainText('+5 SC');
-  await expect(history).toContainText('+20 SC');
+  // The free deal paid Anna nothing.
+  await login(page, { email: 'anna.kowalska@example.pl', password: 'demo1234' }, 'profile.html');
+  await expectBalance(page, annaBefore);
+  await expect(page.locator('#history-list')).not.toContainText(`Polecenie: ${referred.name}`);
+  await logout(page);
+
+  // ...the referred user takes it and confirms: 120 − 80 = 40 SC, and this is the first qualifying transaction.
+  await login(page, referred);
+  await page.goto(`listing.html?id=${pricedId}`);
+  await page.getByRole('button', { name: /^(Przejmuję|Pomogę)$/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /^Tak,/ }).click();
+  await expect(page.locator('#listing-actions .contact')).toBeVisible();
+  await page.goto('me.html');
+  await page.getByRole('button', { name: /^Przejęte przeze mnie/ }).click();
+  const paidRow = page.locator('#me-list .act').filter({ hasText: 'Płatna pomoc e2e' });
+  await paidRow.getByRole('button', { name: 'Potwierdź realizację' }).click();
+  await page.getByRole('dialog', { name: 'Potwierdzić realizację?' }).getByRole('button', { name: 'Tak, potwierdzam' }).click();
+  await expect(paidRow).toContainText('Zrealizowane');
+  await expectBalance(page, 120 - PRICE);
+  await logout(page);
+
+  // Anna got exactly 150 SC for the referral.
+  await login(page, { email: 'anna.kowalska@example.pl', password: 'demo1234' }, 'profile.html');
+  await expectBalance(page, annaBefore + 150);
+  await expect(page.locator('#history-list')).toContainText(`Polecenie: ${referred.name} dołącza do Swap it`);
+  await expect(page.locator('#history-list')).toContainText('+150 SC');
 });
 
-test('priced offer: take, confirm in "Moje", balances move by the price and the author gets the bonus', async ({ page }) => {
-  // Author: 100 + 5 (listing reward) = 105; the offer costs 80 SC.
+test('priced offer: take, confirm in "Moje", balances move by exactly the price', async ({ page }) => {
+  // Author: 100 SC (a listing earns nothing); the offer costs 80 SC.
   await register(page, author);
   const listingId = await page.evaluate(async (price) => {
     const res = await fetch('api/listings', {
@@ -111,7 +191,7 @@ test('priced offer: take, confirm in "Moje", balances move by the price and the 
   }, PRICE);
   expect(typeof listingId).toBe('number');
   await page.goto('profile.html');
-  await expectBalance(page, 105);
+  await expectBalance(page, 100);
   await logout(page);
 
   // Taker: 100 SC → takes the offer → still 100 until the job is confirmed.
@@ -145,12 +225,12 @@ test('priced offer: take, confirm in "Moje", balances move by the price and the 
   await expectBalance(page, 100 - PRICE);
   await logout(page);
 
-  // Author: 105 + 80 + 10 bonus = 195.
+  // Author: 100 + 80, no bonus.
   await login(page, author, 'profile.html');
-  await expectBalance(page, 105 + PRICE + 10);
+  await expectBalance(page, 100 + PRICE);
   const history = page.locator('#history-list');
   await expect(history).toContainText('Zapłata za realizację „Płatna usługa e2e”');
-  await expect(history).toContainText('Bonus za zrealizowanie zlecenia „Płatna usługa e2e”');
+  await expect(history).not.toContainText('Bonus za zrealizowanie');
 });
 
 test('priced need: the form warns the author, a take is refused while the author cannot pay', async ({ page }) => {

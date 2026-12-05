@@ -254,7 +254,7 @@ function describeLeft(n) {
   return n === 0 ? 'Nie masz już aktywnych ogłoszeń.' : `Aktywne: ${n} ${pluralPl(n, 'ogłoszenie', 'ogłoszenia', 'ogłoszeń')}.`;
 }
 
-/** Payer confirms the job: the provider gets the amount + bonus, the row shows "Zrealizowane". */
+/** Payer confirms the job: the provider gets the amount, the row shows "Zrealizowane". */
 function completeTakeover(item, key, btn) {
   // Offer: the author did the job; need: the taker did.
   const provider = key === 'takeovers' ? item.author?.display_name : item.taken_by?.display_name;

@@ -22,8 +22,9 @@ final class WalletController
 
         $invited = $pdo->prepare('SELECT COUNT(*) FROM users WHERE referred_by = ?');
         $invited->execute([$userId]);
-        $rewarded = $pdo->prepare("SELECT COUNT(*) FROM sc_transactions WHERE user_id = ? AND kind = 'referral_bonus'");
+        $rewarded = $pdo->prepare("SELECT COUNT(*), COALESCE(SUM(amount), 0) FROM sc_transactions WHERE user_id = ? AND kind = 'referral_bonus'");
         $rewarded->execute([$userId]);
+        [$rewardedCount, $earned] = $rewarded->fetch(\PDO::FETCH_NUM);
 
         return JsonResponse::ok([
             'balance' => $wallet->balance($userId),
@@ -31,7 +32,8 @@ final class WalletController
                 'code' => $code,
                 'link_path' => '/register.html?ref=' . $code,
                 'invited' => (int) $invited->fetchColumn(),
-                'rewarded' => (int) $rewarded->fetchColumn(),
+                'rewarded' => (int) $rewardedCount,
+                'earned' => (int) $earned,
             ],
             'transactions' => $wallet->history($userId, 30),
         ]);

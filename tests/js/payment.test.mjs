@@ -2,13 +2,16 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { paymentSummary, isPriced, referralFromSearch, completionSummary } from '../../public/assets/js/lib/wallet.js';
 
+const NO_MOVE = 'Swapcoiny nie zmieniają właściciela – potwierdzasz tylko wykonanie.';
+const NO_SC = 'To ogłoszenie nie przenosi Swapcoinów – rozliczacie się bez SC.';
+
 test('paymentSummary: priced offer – the taker pays after completion', () => {
   assert.equal(paymentSummary({ type: 'offer', price_type: 'fixed', price_amount: 520 }, 'taker'), 'Zapłacisz 520 SC po potwierdzeniu realizacji.');
   assert.equal(paymentSummary({ type: 'offer', price_type: 'fixed', price_amount: 1300 }, 'taker'), 'Zapłacisz 1 300 SC po potwierdzeniu realizacji.');
 });
 
-test('paymentSummary: priced need – the taker receives amount + bonus', () => {
-  assert.equal(paymentSummary({ type: 'need', price_type: 'negotiable', price_amount: 520 }, 'taker'), 'Otrzymasz 520 SC + 10 SC bonusu po realizacji.');
+test('paymentSummary: priced need – the taker receives the amount', () => {
+  assert.equal(paymentSummary({ type: 'need', price_type: 'negotiable', price_amount: 520 }, 'taker'), 'Otrzymasz 520 SC po potwierdzeniu realizacji.');
 });
 
 test('paymentSummary: unpriced offer (free, exchange, negotiable without amount)', () => {
@@ -17,13 +20,13 @@ test('paymentSummary: unpriced offer (free, exchange, negotiable without amount)
     { type: 'offer', price_type: 'exchange', price_amount: null },
     { type: 'offer', price_type: 'negotiable', price_amount: null },
   ]) {
-    assert.equal(paymentSummary(l, 'taker'), 'Za realizację wykonawca dostaje 10 SC bonusu.', l.price_type);
+    assert.equal(paymentSummary(l, 'taker'), NO_SC, l.price_type);
   }
 });
 
-test('paymentSummary: unpriced need – the taker gets the bonus', () => {
-  assert.equal(paymentSummary({ type: 'need', price_type: 'free', price_amount: null }, 'taker'), 'Za realizację dostaniesz 10 SC bonusu.');
-  assert.equal(paymentSummary({ type: 'need', price_type: 'negotiable' }, 'taker'), 'Za realizację dostaniesz 10 SC bonusu.');
+test('paymentSummary: unpriced need – no SC moves', () => {
+  assert.equal(paymentSummary({ type: 'need', price_type: 'free', price_amount: null }, 'taker'), NO_SC);
+  assert.equal(paymentSummary({ type: 'need', price_type: 'negotiable' }, 'taker'), NO_SC);
 });
 
 test('isPriced: fixed, or negotiable with an amount', () => {
@@ -46,14 +49,14 @@ test('referralFromSearch: upper-cased trimmed ?ref= or empty', () => {
 test('completionSummary: confirm-dialog body for the payer', () => {
   assert.equal(
     completionSummary({ type: 'offer', price_type: 'fixed', price_amount: 520 }, 'Anna'),
-    'Anna otrzyma 520 SC z Twojego portfela, a dodatkowo 10 SC bonusu od Swap it.',
+    'Anna otrzyma 520 SC z Twojego portfela.',
   );
   assert.equal(
     completionSummary({ type: 'need', price_type: 'negotiable', price_amount: 1300 }, ''),
-    'Wykonawca otrzyma 1\u00a0300 SC z Twojego portfela, a dodatkowo 10 SC bonusu od Swap it.',
+    'Wykonawca otrzyma 1\u00a0300 SC z Twojego portfela.',
   );
-  assert.equal(completionSummary({ type: 'offer', price_type: 'free', price_amount: null }, 'Anna'), 'Wykonawca otrzyma 10 SC bonusu od Swap it.');
-  assert.equal(completionSummary({ type: 'need', price_type: 'negotiable', price_amount: null }), 'Wykonawca otrzyma 10 SC bonusu od Swap it.');
+  assert.equal(completionSummary({ type: 'offer', price_type: 'free', price_amount: null }, 'Anna'), NO_MOVE);
+  assert.equal(completionSummary({ type: 'need', price_type: 'negotiable', price_amount: null }), NO_MOVE);
 });
 
 test('needFundsWarning: priced need above the author balance warns, otherwise empty', async () => {

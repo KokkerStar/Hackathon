@@ -11,7 +11,7 @@ use PDOException;
 /** Referral codes and the one-off referral bonus; payout runs inside the caller's open transaction. */
 final class ReferralService
 {
-    public const REFERRAL_BONUS = 50;
+    public const REFERRAL_BONUS = 150;
     public const REFERRAL_MONTHLY_CAP = 10;
     private const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     private const CODE_LENGTH = 8;
@@ -66,30 +66,50 @@ final class ReferralService
     }
 
     /**
-     * Pays the referrer on the referred user's first listing; once-only, independent of the listing reward cap.
-     * Lock order: ListingService::create already locked both rows (referrer and referred) in ascending id
-     * order at the start of the transaction, so the FOR UPDATEs below re-acquire held locks and cannot
-     * deadlock with CompletionService (also ascending).
+     * Pays each referred party's referrer on that party's first qualifying completion: the deal must be priced
+     * (amount > 0) and the counterparty must be neither the referrer nor another user referred by the same
+     * referrer (anti-farming). A non-qualifying completion changes nothing, so the bonus stays pending.
+     * Caller (CompletionService) has already locked payer, provider and pending referrers in ascending id order
+     * inside its transaction.
      */
-    public function onFirstListing(int $userId): void
+    public function onFirstCompletion(int $payerId, int $providerId, int $amount): void
     {
+        if ($amount <= 0) {
+            return;
+        }
+        $pairs = [[$payerId, $providerId], [$providerId, $payerId]];
+        usort($pairs, fn (array $x, array $y): int => $x[0] <=> $y[0]);
+        // Locking (current) reads of both parties (already locked by the caller): under REPEATABLE READ a plain
+        // SELECT would still show the snapshot taken before we waited for a concurrent completion of the same
+        // user, and pay the bonus twice.
         $st = $this->pdo->prepare('SELECT display_name, referred_by, referral_rewarded_at FROM users WHERE id = ? FOR UPDATE');
-        $st->execute([$userId]);
-        $user = $st->fetch();
-        if (!$user || $user['referred_by'] === null || $user['referral_rewarded_at'] !== null) {
-            return;
+        $users = [];
+        foreach ($pairs as [$userId]) {
+            $st->execute([$userId]);
+            $users[$userId] = $st->fetch();
         }
-        $referrerId = (int) $user['referred_by'];
-        $this->pdo->prepare('UPDATE users SET referral_rewarded_at = NOW() WHERE id = ?')->execute([$userId]);
-
-        $this->pdo->prepare('SELECT id FROM users WHERE id = ? FOR UPDATE')->execute([$referrerId]);
-        $count = $this->pdo->prepare(
-            "SELECT COUNT(*) FROM sc_transactions WHERE user_id = ? AND kind = 'referral_bonus' AND created_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01')"
-        );
-        $count->execute([$referrerId]);
-        if ((int) $count->fetchColumn() >= self::REFERRAL_MONTHLY_CAP) {
-            return;
+        foreach ($pairs as [$userId, $counterpartyId]) {
+            $user = $users[$userId];
+            if (!$user || $user['referred_by'] === null || $user['referral_rewarded_at'] !== null) {
+                continue;
+            }
+            $referrerId = (int) $user['referred_by'];
+            // Anti-farming: no bonus for a deal with the referrer or with another account the same referrer invited.
+            $counterparty = $users[$counterpartyId];
+            $counterpartyReferrer = $counterparty && $counterparty['referred_by'] !== null ? (int) $counterparty['referred_by'] : null;
+            if ($referrerId === $counterpartyId || $referrerId === $counterpartyReferrer) {
+                continue;
+            }
+            $this->pdo->prepare('UPDATE users SET referral_rewarded_at = NOW() WHERE id = ?')->execute([$userId]);
+            // Current read as well (referrer row is already locked), so the monthly cap cannot be overshot.
+            $count = $this->pdo->prepare(
+                "SELECT COUNT(*) FROM sc_transactions WHERE user_id = ? AND kind = 'referral_bonus' AND created_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01') FOR UPDATE"
+            );
+            $count->execute([$referrerId]);
+            if ((int) $count->fetchColumn() >= self::REFERRAL_MONTHLY_CAP) {
+                continue;
+            }
+            $this->wallet->credit($referrerId, self::REFERRAL_BONUS, 'referral_bonus', "Polecenie: {$user['display_name']} dołącza do Swap it");
         }
-        $this->wallet->credit($referrerId, self::REFERRAL_BONUS, 'referral_bonus', "Polecenie: {$user['display_name']} dołącza do Swap it");
     }
 }
