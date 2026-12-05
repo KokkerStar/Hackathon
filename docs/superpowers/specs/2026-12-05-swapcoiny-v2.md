@@ -12,7 +12,7 @@
 ## Ustalenia v2
 
 - **V1 Realizacja:** przy potwierdzeniu wykonawca dostaje od płacącego tylko kwotę ogłoszenia (płatne: `fixed`, `negotiable` z kwotą). Zlecenia darmowe i wymiana nie przenoszą SC. Brak bonusów platformy.
-- **V2 Polecenie:** 150 SC dla polecającego, gdy polecony **pierwszy raz zrealizuje transakcję** (jako płacący albo wykonawca, po potwierdzeniu). Transakcja z samym polecającym się nie liczy. Limit 10 nagradzanych poleceń miesięcznie zostaje.
+- **V2 Polecenie:** 150 SC dla polecającego, gdy polecony **pierwszy raz zrealizuje płatną transakcję** (cena > 0 SC; jako płacący albo wykonawca, po potwierdzeniu), w której kontrahent to nie polecający ani inna osoba polecona przez tego samego polecającego. Transakcja darmowa, z samym polecającym albo z inną osobą z jego kodem się nie liczy (polecenie dalej czeka). Limit 10 nagradzanych poleceń miesięcznie zostaje.
 - **V3 Zadania:** `weekly_listing` (za wystawienie) zastępuje `weekly_purchase` – „Skorzystaj z 1 oferty”: zlecenie, w którym użytkownik był płacącym, potwierdzone w tym tygodniu, cel 1, **20 SC**. Pozostałe zadania bez zmian (`weekly_completion` 30, `weekly_votes` 10, `profile_complete` 15).
 - **V4 Bonus powitalny 100 SC** zostaje (wymaganie z v1 nie zostało zmienione).
 - **V5 Historia:** istniejące wpisy `listing_reward` / `completion_bonus` w bazach zostają jako historia (bez odbierania środków). Nowe nie powstają. Dane demo nie zawierają już takich wpisów.

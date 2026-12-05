@@ -15,7 +15,7 @@ Pozycje oznaczone **[ZAŁ]** to założenia, nie zmierzone dane.
 
 ## Swapcoiny jako pętla zaangażowania
 
-Swapcoiny (SC, 1 PLN = 13 SC) to wewnętrzna waluta: 100 SC na start, zadania tygodniowe (m.in. „Skorzystaj z 1 oferty”) i 150 SC za polecenie, wypłacane, gdy poleconą osobę zakończy pierwszą transakcję. SC zdobywa się więc za realne wymiany, a nie za samo dodawanie ogłoszeń (brak nagrody za wystawienie i brak bonusu za realizację). Dają powód, by wracać (zadania co tydzień), by zapraszać znajomych i by kończyć zlecenia (wykonawca dostaje cenę), a saldo jest zawsze zgodne z księgą transakcji. **[ZAŁ: pętla zwiększa retencję i liczbę ogłoszeń]**
+Swapcoiny (SC, 1 PLN = 13 SC) to wewnętrzna waluta: 100 SC na start, zadania tygodniowe (m.in. „Skorzystaj z 1 oferty”) i 150 SC za polecenie, wypłacane, gdy polecona osoba zakończy pierwszą płatną transakcję z kimś innym niż polecający lub inna osoba z jego kodem. SC zdobywa się więc za realne wymiany, a nie za samo dodawanie ogłoszeń (brak nagrody za wystawienie i brak bonusu za realizację). Dają powód, by wracać (zadania co tydzień), by zapraszać znajomych i by kończyć zlecenia (wykonawca dostaje cenę), a saldo jest zawsze zgodne z księgą transakcji. **[ZAŁ: pętla zwiększa retencję i liczbę ogłoszeń]**
 
 Możliwa monetyzacja na tej podstawie (niezaimplementowana):
 - **Pakiety SC** – zakup monet za PLN po kursie 13 SC za 1 zł, np. z niewielkim bonusem przy większych pakietach. **[ZAŁ]**
@@ -33,7 +33,7 @@ Możliwa monetyzacja na tej podstawie (niezaimplementowana):
 
 | Etap | Zakres |
 |---|---|
-| Teraz (MVP) | Ogłoszenia (ofertę/potrzebę), wyszukiwarka i filtry, głosowanie, przejęcie z kontaktem, konta, Swapcoiny (portfel, zadania, polecenia po pierwszej transakcji, realizacja) |
+| Teraz (MVP) | Ogłoszenia (ofertę/potrzebę), wyszukiwarka i filtry, głosowanie, przejęcie z kontaktem, konta, Swapcoiny (portfel, zadania, polecenia po pierwszej płatnej transakcji, realizacja) |
 | Następnie | Oceny po wykonaniu zlecenia (zaufanie), powiadomienia e-mail o przejęciu, zgłaszanie nadużyć i moderacja |
 | Później | Czat w aplikacji (dziś kontakt przez e-mail/dane autora), powiadomienia push, aplikacja mobilna na tym samym API |
 | Skala | Pakiety SC, promowanie za SC, wyróżnienia i abonament, partnerzy lokalni, panel dla gmin, integracje z bankami czasu |
@@ -44,4 +44,5 @@ Możliwa monetyzacja na tej podstawie (niezaimplementowana):
 - **Bezpieczeństwo i zaufanie:** spotkania z nieznajomymi. Plan: oceny, zgłaszanie nadużyć, weryfikacja e-mail/telefonu.
 - **Prawo:** płatne usługi między osobami mogą oznaczać działalność gospodarczą i podatki; RODO przy danych kontaktowych (dziś widoczne dopiero po przejęciu). Wymaga konsultacji prawnej. **[ZAŁ]**
 - **Monetyzacja:** użytkownicy mogą nie płacić za wyróżnienia w małych miastach; abonament dla firm jest bardziej przewidywalny, ale wymaga ich pozyskania. **[ZAŁ]**
+- **Nadużycia poleceń:** bez weryfikacji tożsamości jedna osoba może założyć kilka kont; reguły (tylko płatna transakcja, kontrahent spoza kręgu polecającego, limit 10 miesięcznie) ograniczają farmienie bonusów, ale go nie eliminują.
 - **Techniczne:** limit logowania zależny od `REMOTE_ADDR` (patrz `docs/deploy.md`), brak kolejki zadań dla powiadomień.

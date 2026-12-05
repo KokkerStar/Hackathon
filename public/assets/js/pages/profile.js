@@ -2,7 +2,7 @@
 import { apiGet, apiSend } from '../lib/api.js';
 import { h } from '../lib/dom.js';
 import { formatSc, formatRelative, parseApiDate } from '../lib/format.js';
-import { formatScSigned, questPercent, referralLink, scInWords, formatWeekRange, REFERRAL_BONUS } from '../lib/wallet.js';
+import { formatScSigned, questPercent, referralLink, scInWords, formatWeekRange } from '../lib/wallet.js';
 import { isAuthError, loginUrl } from '../lib/auth.js';
 import { mountHeader } from '../components/header.js';
 import { icon } from '../components/icons.js';
@@ -29,6 +29,7 @@ const els = {
 
 const BIO_MAX = 300;
 const QUEST_ICONS = { weekly_purchase: 'basket', weekly_completion: 'hand', weekly_votes: 'thumbUp', profile_complete: 'user' };
+// listing_reward and completion_bonus are no longer created; kept so historical ledger rows still get an icon.
 const KIND_ICONS = {
   signup_bonus: 'gift',
   listing_reward: 'plus',
@@ -100,6 +101,7 @@ function renderReferral(referral) {
   const link = referralLink(location.origin, referral.code);
   const invited = Number(referral.invited) || 0;
   const rewarded = Number(referral.rewarded) || 0;
+  const earned = Number(referral.earned) || 0;
   const codeInput = h('input', { class: 'input referral__code', id: 'ref-code', type: 'text', readonly: true, value: referral.code, spellcheck: 'false', autocomplete: 'off' });
   const linkInput = h('input', { class: 'input referral__link', id: 'ref-link', type: 'text', readonly: true, value: link, spellcheck: 'false', autocomplete: 'off' });
   els.referral.replaceChildren(
@@ -134,7 +136,7 @@ function renderReferral(referral) {
       { class: 'referral__stats' },
       h('div', {}, h('dt', {}, 'Zaproszone osoby'), h('dd', {}, String(invited))),
       h('div', {}, h('dt', {}, 'Nagrodzone polecenia'), h('dd', {}, String(rewarded))),
-      h('div', {}, h('dt', {}, 'Zarobione'), h('dd', {}, formatSc(rewarded * REFERRAL_BONUS))),
+      h('div', {}, h('dt', {}, 'Zarobione'), h('dd', {}, formatSc(earned))),
     ),
   );
 }

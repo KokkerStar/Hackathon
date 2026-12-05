@@ -14,7 +14,7 @@
 
 - No SC for creating a listing; the app never creates `listing_reward` or `completion_bonus` rows any more.
 - Completion moves only the listing amount payer → provider (priced = `fixed`, or `negotiable` with amount); free/exchange move nothing.
-- Referral bonus 150 SC, paid once per referred user on their first confirmed completion as payer or provider where the counterparty is not the referrer; monthly cap 10 per referrer stays; description `Polecenie: {display_name} dołącza do Swap it`.
+- Referral bonus 150 SC, paid once per referred user on their first confirmed **priced** completion (amount > 0 SC, płatna transakcja) as payer or provider where the counterparty is neither the referrer nor another user referred by the same referrer (kontrahent to nie polecający ani inna osoba polecona przez tego samego polecającego); otherwise nothing happens and the referral stays pending; monthly cap 10 per referrer stays; description `Polecenie: {display_name} dołącza do Swap it`.
 - Quest `weekly_purchase`: title „Skorzystaj z 1 oferty”, description „Zamów pomoc lub skorzystaj z oferty. Liczy się, gdy potwierdzisz realizację.”, target 1, reward 20, weekly; replaces `weekly_listing` in first position.
 - Welcome bonus 100 SC unchanged. Existing ledger rows untouched; no schema change (ENUM keeps old kinds for history).
 - v1 conventions: ApiException error format, Validator, h() only (never innerHTML), Polish copy, Lighthouse a11y 100, `+100 SC` / `−520 SC` formatting, all user-row locks in ascending id order.
