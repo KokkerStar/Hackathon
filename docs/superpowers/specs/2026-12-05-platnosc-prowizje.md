@@ -44,3 +44,18 @@ i ekran mówi to wprost.
   zaokrąglenie, suma, saldo/brak środków, format stawki.
 - E2E (Playwright, 390×844): wejście z ogłoszenia, wyróżnienie progu, przeliczenie po zmianie kwoty dla każdego progu,
   brak środków, symulacja, gość → login.
+
+## Zmiana 2 (Dawid, 2026-12-05 20:00): kwoty w PLN
+- Przelicznik platformy: **1 PLN = 13 SC** (stała `SC_PER_PLN = 13` w `lib/commission.js` lub osobnym `lib/money.js`).
+- SC → PLN: `sc / 13`, zaokrąglone do groszy (2 miejsca, połówki w górę), format pl-PL: „153,85 PLN”.
+- PLN → SC (wpis w PLN): `Math.round(pln × 13)` → pełne SC; kwota w groszach akceptuje przecinek lub kropkę (max 2 miejsca).
+- Rozliczenie i progi pozostają w SC (portfel trzyma pełne SC); prowizja liczona w SC jak dotąd, potem przeliczana na PLN.
+  Kwoty PLN to ekwiwalent („≈”), bo SC są niepodzielne.
+- Ekran: główne kwoty podsumowania w **PLN** (duże), SC jako druga linia. Pole kwoty z przełącznikiem jednostki
+  **PLN | SC** (domyślnie PLN; prefill z ogłoszenia przelicza cenę SC → PLN). Pod polem podgląd drugiej jednostki.
+- Tabela progów: kolumna „Wartość transakcji” pokazuje PLN (np. „do 153,85 PLN”, „153,92–230,77 PLN”) i pod spodem SC
+  („do 2 000 SC”); stawki bez zmian; przykład w PLN. Przypis: „1 PLN = 13 SC”.
+- Darmowe i wymiana (`price_type` free/exchange z `?listing=`): stan „Bez płatności” – kwota 0,00 PLN / 0 SC,
+  prowizja „nie dotyczy”, brak wyróżnionego progu, przycisk symulacji wyłączony, komunikat
+  „To ogłoszenie jest za darmo / na wymianę – nie ma płatności ani prowizji.” Pole kwoty ukryte lub zablokowane.
+  „Do negocjacji” bez kwoty – jak dotąd (pusta kwota do wpisania).
