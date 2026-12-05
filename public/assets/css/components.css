@@ -290,6 +290,8 @@
 @media (min-width: 640px) { .card { padding: var(--s-5) var(--s-5) var(--s-4) calc(var(--s-5) + 4px); } }
 
 .card__top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.card__tags { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); min-width: 0; }
+.card__save { position: relative; z-index: 2; flex: none; margin: -6px -8px -6px 0; }
 .card__title { font-size: var(--fs-xl); }
 .card__link { color: var(--ink); text-decoration: none; }
 .card__link:hover { color: var(--ink); }
@@ -620,7 +622,7 @@
 .detail__votes { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding-top: var(--s-4); border-top: 1px solid var(--line); }
 .detail__votes-label { font-size: var(--fs-sm); color: var(--ink-2); font-weight: 600; }
 .detail__actions:empty { display: none; }
-.detail__share { display: flex; }
+.detail__share { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 
 /* ---------- Motion ---------- */
 @keyframes rise-in { from { opacity: 0; transform: translateY(8px); } }
@@ -894,6 +896,10 @@ textarea.input { padding-block: var(--s-3); min-height: 140px; resize: vertical;
 .card__take { margin-left: auto; }
 .me-tabs .tab { flex: 1 1 auto; padding: 0 var(--s-3); white-space: nowrap; }
 .me-tabs .tab__count { margin-left: -2px; }
+/* Three tabs no longer fit on one line on phones: let labels wrap instead of overflowing the page. */
+@media (max-width: 479px) {
+  .me-tabs .tab { min-width: 0; padding: 0 var(--s-2); white-space: normal; text-align: center; line-height: 1.2; flex-wrap: wrap; row-gap: 0; }
+}
 
 /* ---------- Swapcoin balance chip (header) ---------- */
 .balance-chip {
@@ -1223,3 +1229,27 @@ textarea.input { padding-block: var(--s-3); min-height: 140px; resize: vertical;
 
 /* ---------- Listing form: priced need above the author's balance ---------- */
 .lform__sc-warn:not(:empty) { margin-top: var(--s-2); }
+
+/* ---------- Save (bookmark) button ---------- */
+.save-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--ink-2);
+  font-weight: 700;
+  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.save-btn--sm { min-width: 40px; min-height: 40px; padding: 0; }
+.save-btn--lg { min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s-4); border-color: var(--line); background: var(--surface); font-size: var(--fs-sm); }
+.save-btn:hover { color: var(--brand); background: var(--brand-soft); }
+.save-btn:active { transform: scale(0.94); }
+.save-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.save-btn .icon { transition: transform var(--dur) var(--ease); }
+.save-btn.is-saved { color: var(--brand); }
+.save-btn.is-saved .icon { fill: currentColor; }
+.save-btn--lg.is-saved { background: var(--brand-soft); border-color: var(--brand); }
+.save-btn.is-busy { cursor: progress; }

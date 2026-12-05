@@ -7,6 +7,7 @@ import { mountHeader } from '../components/header.js';
 import { typeBadge, categoryTag, priceTag } from '../components/listingCard.js';
 import { icon } from '../components/icons.js';
 import { toast } from '../components/toast.js';
+import { saveButton } from '../components/saveButton.js';
 import { voteButtons } from '../components/voteButtons.js';
 import { takeButton, TAKEN_TOAST } from '../components/takeSheet.js';
 import { contactCard, initials } from '../components/contactCard.js';
@@ -105,7 +106,7 @@ function render(item) {
           h('div', { class: 'detail__votes', id: 'listing-votes', 'data-slot': 'votes' }, h('span', { class: 'detail__votes-label' }, 'Głosy sąsiadów'), voteButtons(item, { size: 'lg', onGone: () => load() })),
           h('div', { class: 'detail__actions', id: 'listing-actions', 'data-slot': 'take' }, takeArea(item)),
           item.is_mine && item.status === 'active' ? ownerActions(item) : null,
-          h('div', { class: 'detail__share' }, shareBtn),
+          h('div', { class: 'detail__share' }, saveButton(item, { size: 'lg', onGone: () => load() }), shareBtn),
         ),
       ),
     ),

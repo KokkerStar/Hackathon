@@ -9,6 +9,7 @@ use App\Controllers\ListingController;
 use App\Controllers\MeController;
 use App\Controllers\ProfileController;
 use App\Controllers\QuestController;
+use App\Controllers\SavedController;
 use App\Controllers\TakeoverController;
 use App\Controllers\VoteController;
 use App\Controllers\WalletController;
@@ -25,11 +26,14 @@ $router->add('PATCH', '/api/listings/{id}', [new ListingController(), 'update'])
 $router->add('DELETE', '/api/listings/{id}', [new ListingController(), 'close']);
 
 $router->add('PUT', '/api/listings/{id}/vote', [new VoteController(), 'vote']);
+$router->add('PUT', '/api/listings/{id}/save', [new SavedController(), 'save']);
+$router->add('DELETE', '/api/listings/{id}/save', [new SavedController(), 'unsave']);
 $router->add('POST', '/api/listings/{id}/take', [new TakeoverController(), 'take']);
 $router->add('POST', '/api/listings/{id}/complete', [new TakeoverController(), 'complete']);
 
 $router->add('GET', '/api/me/listings', [new MeController(), 'listings']);
 $router->add('GET', '/api/me/takeovers', [new MeController(), 'takeovers']);
+$router->add('GET', '/api/me/saved', [new SavedController(), 'index']);
 $router->add('GET', '/api/me/wallet', [new WalletController(), 'show']);
 $router->add('GET', '/api/me/profile', [new ProfileController(), 'show']);
 $router->add('PATCH', '/api/me/profile', [new ProfileController(), 'update']);

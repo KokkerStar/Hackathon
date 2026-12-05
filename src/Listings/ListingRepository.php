@@ -51,18 +51,19 @@ final class ListingRepository
             . 'l.available_to, l.upvotes, l.downvotes, l.score, l.created_at, l.updated_at, l.status, l.lat, l.lng, '
             . 'c.id AS category_id, c.name AS category_name, c.icon AS category_icon, '
             . 'ci.id AS city_id, ci.name AS city_name, u.display_name AS author_name, '
-            . 'COALESCE(v.value, 0) AS my_vote, t.user_id AS taker_id, t.message AS take_message, t.created_at AS taken_at, '
+            . 'COALESCE(v.value, 0) AS my_vote, (sv.listing_id IS NOT NULL AND (l.available_to IS NULL OR l.available_to >= CURDATE())) AS is_saved, t.user_id AS taker_id, t.message AS take_message, t.created_at AS taken_at, '
             . 'tu.display_name AS taker_name, tu.email AS taker_email, u.email AS author_email '
             . 'FROM listings l '
             . 'JOIN categories c ON c.id = l.category_id '
             . 'JOIN cities ci ON ci.id = l.city_id '
             . 'JOIN users u ON u.id = l.user_id '
             . 'LEFT JOIN votes v ON v.listing_id = l.id AND v.user_id = :viewer '
+            . 'LEFT JOIN saved_listings sv ON sv.listing_id = l.id AND sv.user_id = :viewer_saved '
             . 'LEFT JOIN takeovers t ON t.listing_id = l.id '
             . 'LEFT JOIN users tu ON tu.id = t.user_id '
             . 'WHERE l.id = :id'
         );
-        $st->execute(['viewer' => $viewerId, 'id' => $id]);
+        $st->execute(['viewer' => $viewerId, 'viewer_saved' => $viewerId, 'id' => $id]);
         $row = $st->fetch();
         if (!$row) {
             return null;
@@ -99,7 +100,7 @@ final class ListingRepository
         return $out;
     }
 
-    private function shape(array $r, ?int $viewerId, bool $withDistance): array
+    public function shape(array $r, ?int $viewerId, bool $withDistance): array
     {
         $out = [
             'id' => (int) $r['id'],
@@ -116,6 +117,7 @@ final class ListingRepository
             'downvotes' => (int) $r['downvotes'],
             'score' => (int) $r['score'],
             'my_vote' => (int) $r['my_vote'],
+            'is_saved' => (bool) ($r['is_saved'] ?? false),
             'is_mine' => $viewerId !== null && (int) $r['user_id'] === $viewerId,
             'created_at' => $r['created_at'],
             'author' => ['id' => (int) $r['user_id'], 'display_name' => $r['author_name']],

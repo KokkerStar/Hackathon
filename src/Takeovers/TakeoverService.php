@@ -55,6 +55,7 @@ final class TakeoverService
             $pdo->prepare('INSERT INTO takeovers (listing_id, user_id, message) VALUES (?, ?, ?)')
                 ->execute([$listingId, $userId, $message]);
             $takeoverId = (int) $pdo->lastInsertId();
+            $pdo->prepare('DELETE FROM saved_listings WHERE listing_id = ?')->execute([$listingId]);
             $pdo->commit();
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) {

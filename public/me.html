@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Moje – Swap it</title>
   <meta name="robots" content="noindex">
-  <meta name="description" content="Twoje ogłoszenia i przejęcia w Swap it.">
+  <meta name="description" content="Twoje ogłoszenia, przejęcia i zapisane oferty w Swap it.">
   <meta name="theme-color" content="#1f5c43" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#121815" media="(prefers-color-scheme: dark)">
   <link rel="preload" href="assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -35,12 +35,13 @@
           <button type="button" id="me-logout" class="btn btn--ghost btn--sm me-logout" hidden>Wyloguj się</button>
         </span>
       </div>
-      <p class="me-head__lead" id="me-lead">Twoje ogłoszenia i to, co przejmujesz od sąsiadów – razem z kontaktem.</p>
+      <p class="me-head__lead" id="me-lead">Twoje ogłoszenia, przejęcia i zapisane oferty – razem z kontaktem.</p>
     </header>
 
     <div class="me-tabs tabs" role="group" aria-label="Widok">
       <button class="tab" type="button" data-tab="mine" aria-pressed="true">Moje ogłoszenia <span class="tab__count" data-count="mine"></span></button>
       <button class="tab" type="button" data-tab="takeovers" aria-pressed="false">Przejęte przeze mnie <span class="tab__count" data-count="takeovers"></span></button>
+      <button class="tab" type="button" data-tab="saved" aria-pressed="false">Zapisane <span class="tab__count" data-count="saved"></span></button>
     </div>
 
     <div class="seg-tabs" id="status-tabs" role="group" aria-label="Status ogłoszeń">

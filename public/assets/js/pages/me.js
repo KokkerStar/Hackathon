@@ -5,14 +5,15 @@ import { formatRelative, pluralPl } from '../lib/format.js';
 import { isAuthError, loginUrl, logout } from '../lib/auth.js';
 import { removeWithFlip } from '../lib/flip.js';
 import { mountHeader } from '../components/header.js';
-import { typeBadge, categoryTag, priceTag, voteTally, listingUrl } from '../components/listingCard.js';
+import { listingCard, typeBadge, categoryTag, priceTag, voteTally, listingUrl } from '../components/listingCard.js';
 import { contactCard } from '../components/contactCard.js';
 import { icon } from '../components/icons.js';
 import { toast } from '../components/toast.js';
 import { openCompleteSheet, COMPLETE_LABEL, DONE_LABEL } from '../components/completeSheet.js';
+import { TAKEN_TOAST } from '../components/takeSheet.js';
 import { awaitingConfirmation } from '../lib/wallet.js';
 
-const TABS = ['mine', 'takeovers'];
+const TABS = ['mine', 'takeovers', 'saved'];
 const STATUSES = ['active', 'taken', 'closed'];
 
 const els = {
@@ -29,7 +30,7 @@ const view = {
   status: STATUSES.includes(params.get('status')) ? params.get('status') : 'active',
 };
 /** data[key] for key in active | taken | closed | takeovers; null until loaded */
-const data = { active: null, taken: null, closed: null, takeovers: null };
+const data = { active: null, taken: null, closed: null, takeovers: null, saved: null };
 
 const header = mountHeader();
 wire();
@@ -67,11 +68,12 @@ function setView(changes) {
 
 async function load() {
   try {
-    const [active, taken, closed, takeovers] = await Promise.all([
+    const [active, taken, closed, takeovers, saved] = await Promise.all([
       ...STATUSES.map((status) => apiGet('api/me/listings', { status })),
       apiGet('api/me/takeovers'),
+      apiGet('api/me/saved'),
     ]);
-    Object.assign(data, { active: active.items, taken: taken.items, closed: closed.items, takeovers: takeovers.items });
+    Object.assign(data, { active: active.items, taken: taken.items, closed: closed.items, takeovers: takeovers.items, saved: saved.items });
     renderControls();
     renderList();
   } catch (err) {
@@ -97,11 +99,12 @@ function renderControls() {
   set('taken', n('taken'));
   set('closed', n('closed'));
   set('takeovers', n('takeovers'));
+  set('saved', n('saved'));
   set('mine', data.active ? n('active') + n('taken') + n('closed') : undefined);
 }
 
 function currentKey() {
-  return view.tab === 'takeovers' ? 'takeovers' : view.status;
+  return view.tab === 'mine' ? view.status : view.tab;
 }
 
 function renderList() {
@@ -111,6 +114,14 @@ function renderList() {
   els.list.removeAttribute('aria-busy');
   if (items.length === 0) {
     els.list.replaceChildren(emptyState(key));
+    return;
+  }
+  if (key === 'saved') {
+    els.list.replaceChildren(...items.map((item, i) => {
+      const card = listingCard(item, { onSaveChange: onSavedChange, onTake: onSavedTake, headingLevel: 2 });
+      card.style.setProperty('--i', String(Math.min(i, 8)));
+      return card;
+    }));
     return;
   }
   els.list.replaceChildren(...items.map((item, i) => {
@@ -196,6 +207,7 @@ const EMPTY = {
   active: ['Nie masz aktywnych ogłoszeń', 'Masz wolną chwilę, narzędzie albo umiejętność? Podaj dalej – sąsiedzi czekają.', 'new.html', 'Dodaj ogłoszenie'],
   taken: ['Nikt jeszcze nie przejął Twoich ogłoszeń', 'Gdy ktoś kliknie „Przejmuję” lub „Pomogę”, zobaczysz tu jego kontakt.', null, null],
   closed: ['Brak zamkniętych ogłoszeń', 'Ogłoszenia, które zamkniesz, trafią tutaj.', null, null],
+  saved: ['Nie masz zapisanych ogłoszeń', 'Kliknij zakładkę na karcie ogłoszenia, a wróci tu, dopóki ktoś go nie przejmie.', 'index.html', 'Przeglądaj tablicę'],
   takeovers: ['Jeszcze niczego nie przejęłaś/przejąłeś', 'Przejrzyj tablicę – może ktoś w okolicy potrzebuje właśnie Twojej pomocy.', 'index.html', 'Przeglądaj tablicę'],
 };
 
@@ -226,6 +238,40 @@ function renderError(err) {
 }
 
 // ---------- actions ----------
+
+/** Removes a card from the Saved list (unsaved, taken or gone), keeps focus nearby and shows the empty state when done. */
+async function removeSaved(item) {
+  if (!data.saved?.some((i) => i.id === item.id)) return;
+  data.saved = data.saved.filter((i) => i.id !== item.id);
+  renderControls();
+  if (view.tab !== 'saved') return;
+  const card = els.list.querySelector(`.card[data-id="${CSS.escape(String(item.id))}"]`);
+  if (card) {
+    const neighbour = [card.nextElementSibling, card.previousElementSibling].find((el) => el?.matches('.card'));
+    const hadFocus = card.contains(document.activeElement);
+    await removeWithFlip(card);
+    if (hadFocus || !document.activeElement || document.activeElement === document.body) {
+      (neighbour?.querySelector('.card__link') ?? els.list).focus({ preventScroll: true });
+    }
+  }
+  if (data.saved.length === 0 && view.tab === 'saved') {
+    renderList();
+    els.list.focus({ preventScroll: true });
+  }
+}
+
+function onSavedChange(item) {
+  if (!item.is_saved) removeSaved(item);
+}
+
+async function onSavedTake(item, outcome) {
+  if (outcome === 'taken') {
+    toast(TAKEN_TOAST, { type: 'success', timeout: 6000, action: { label: 'Moje', href: 'me.html?tab=takeovers' } });
+    // The takeovers tab count changed; refresh it quietly.
+    apiGet('api/me/takeovers').then((r) => { data.takeovers = r.items; renderControls(); }).catch(() => {});
+  }
+  await removeSaved(item);
+}
 
 async function closeListing(item, btn) {
   if (!confirm(`Zamknąć ogłoszenie „${item.title}”? Zniknie z tablicy i nie będzie można tego cofnąć.`)) return;
