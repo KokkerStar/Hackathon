@@ -123,6 +123,19 @@ final class SchemaTest extends TestCase
         $this->assertGreaterThan(0, (int) $q('SELECT COUNT(*) c FROM users WHERE referred_by = 1 AND referral_rewarded_at IS NOT NULL')[0]['c']);
         $this->assertGreaterThan(0, (int) $q('SELECT COUNT(*) c FROM takeovers WHERE completed_at IS NOT NULL')[0]['c']);
         $this->assertSame(1, (int) $q('SELECT COUNT(*) c FROM quest_claims')[0]['c']);
+        // Every open (not completed) priced takeover has a payer who can afford it: for an offer the taker pays,
+        // for a need the author pays. Otherwise "Potwierdź realizację" would always fail with 402.
+        $this->assertSame([], $q(
+            "SELECT l.id FROM takeovers t JOIN listings l ON l.id = t.listing_id
+             JOIN users p ON p.id = IF(l.type = 'offer', t.user_id, l.user_id)
+             WHERE t.completed_at IS NULL AND l.price_amount IS NOT NULL AND l.price_type IN ('fixed', 'negotiable')
+               AND p.sc_balance < l.price_amount"
+        ), 'open priced takeovers must be affordable for the payer');
+        // The live demo takes need 51 („reinstalacja Windowsa”): its author must be able to pay.
+        $this->assertSame([], $q(
+            "SELECT l.id FROM listings l JOIN users u ON u.id = l.user_id
+             WHERE l.id = 51 AND l.price_amount IS NOT NULL AND u.sc_balance < l.price_amount"
+        ), 'demo need 51 must be affordable for its author');
         $anna = (int) $q("SELECT sc_balance FROM users WHERE display_name = 'Anna Kowalska'")[0]['sc_balance'];
         $this->assertGreaterThanOrEqual(150, $anna);
         $this->assertLessThanOrEqual(400, $anna);
