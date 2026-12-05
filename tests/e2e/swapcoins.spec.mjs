@@ -40,6 +40,15 @@ async function logout(page) {
   await expect(page).toHaveURL(/index\.html$/);
 }
 
+test('logged out: no balance chip on the board, profile redirects to login', async ({ page }) => {
+  await page.goto('index.html');
+  await expect(page.getByRole('link', { name: /Zaloguj/ }).first()).toBeVisible();
+  await expect(chip(page)).toHaveCount(0);
+  await page.goto('profile.html');
+  await expect(page).toHaveURL(/login\.html\?next=profile\.html/);
+  await expect(chip(page)).toHaveCount(0);
+});
+
 test('referral link → 100 SC → listing +5 → quest +20 → history', async ({ page }) => {
   // Anna (demo user) has a referral link on her profile.
   await login(page, { email: 'anna.kowalska@example.pl', password: 'demo1234' }, 'profile.html');
@@ -113,6 +122,16 @@ test('priced offer: take, confirm in "Moje", balances move by the price and the 
   await expect(sheet).toContainText(`${PRICE} SC`);
   await sheet.getByRole('button', { name: /^Tak,/ }).click();
   await expect(page.locator('#listing-actions .contact')).toBeVisible();
+  await logout(page);
+
+  // Author (provider) sees the order waiting for the payer's confirmation.
+  await login(page, author);
+  await page.getByRole('button', { name: /^Przejęte(\s+\d+)?$/ }).click();
+  const waiting = page.locator('#me-list .act').filter({ hasText: 'Płatna usługa e2e' });
+  await expect(waiting.locator('.status-pill')).toHaveText('Czeka na potwierdzenie');
+  await expect(waiting.getByRole('button', { name: 'Potwierdź realizację' })).toHaveCount(0);
+  await logout(page);
+  await login(page, taker);
 
   await page.goto('me.html');
   await page.getByRole('button', { name: /^Przejęte przeze mnie/ }).click();
@@ -132,4 +151,43 @@ test('priced offer: take, confirm in "Moje", balances move by the price and the 
   const history = page.locator('#history-list');
   await expect(history).toContainText('Zapłata za realizację „Płatna usługa e2e”');
   await expect(history).toContainText('Bonus za zrealizowanie zlecenia „Płatna usługa e2e”');
+});
+
+test('priced need: the form warns the author, a take is refused while the author cannot pay', async ({ page }) => {
+  const poor = user('sc4', 'Autor potrzeby');
+  const helper = user('sc5', 'Pomocnik');
+  await register(page, poor); // 100 SC
+  await page.goto('new.html');
+  await page.locator('label.opt', { hasText: 'Szukam' }).click();
+  await page.locator('label.opt', { hasText: 'Kwota' }).click();
+  await page.getByLabel('Kwota (SC)').fill('5000');
+  const warn = page.locator('#need-funds-warning');
+  await expect(warn).toHaveAttribute('aria-live', 'polite');
+  await expect(warn).toHaveText(/^Masz 100\sSC\. Żeby zapłacić za pomoc, potrzebujesz 5\s000\sSC w chwili, gdy ktoś podejmie zlecenie\.$/);
+  await page.getByLabel('Kwota (SC)').fill('50');
+  await expect(warn).toHaveText('');
+
+  const listingId = await page.evaluate(async () => {
+    const res = await fetch('api/listings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': sessionStorage.getItem('csrf') },
+      body: JSON.stringify({
+        type: 'need', category_id: 1, title: 'Droga potrzeba e2e', description: 'Test e2e: potrzeba za więcej, niż autor ma na koncie.',
+        price_type: 'fixed', price_amount: 5000, city_id: 1,
+      }),
+    });
+    return res.status === 201 ? (await res.json()).id : `status ${res.status}`;
+  });
+  expect(typeof listingId).toBe('number');
+  await logout(page);
+
+  await register(page, helper);
+  await page.goto(`listing.html?id=${listingId}`);
+  await page.getByRole('button', { name: 'Pomogę' }).click();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByRole('button', { name: 'Tak, pomogę' }).click();
+  const alert = sheet.getByRole('alert');
+  await expect(alert).toHaveText('Autor tego ogłoszenia nie ma teraz wystarczająco Swapcoinów, żeby zapłacić za pomoc.');
+  await expect(alert.getByRole('link')).toHaveCount(0);
+  await expect(sheet.getByRole('button', { name: 'Tak, pomogę' })).toBeFocused();
 });

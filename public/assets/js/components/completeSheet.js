@@ -16,7 +16,7 @@ export const DONE_LABEL = 'Zrealizowane';
  * @param opts.provider     display name of the person who did the job (may be empty)
  * @param opts.opener       element that gets focus back when the sheet is dismissed
  * @param opts.onCompleted({ listing_id, amount, balance })  200 – after the sheet has closed
- * @param opts.onStale(err) 403/404/409 – the takeover can no longer be confirmed; the caller reloads
+ * @param opts.onStale(err) 403/404/409 – the takeover can no longer be confirmed; the caller reloads and moves focus
  */
 export function openCompleteSheet(item, { provider = '', opener, onCompleted, onStale } = {}) {
   const type = item.type === 'need' ? 'need' : 'offer';
@@ -103,9 +103,11 @@ export function openCompleteSheet(item, { provider = '', opener, onCompleted, on
       }
       if (isFundsError(err)) {
         showFundsError(error, err?.message);
+        confirmBtn.focus({ preventScroll: true });
         return;
       }
       if (err?.status === 403 || err?.status === 404 || err?.status === 409) {
+        restoreFocus = false; // the caller reloads the list and moves focus to a stable element
         close();
         toast(err?.message || 'Tego zlecenia nie można teraz potwierdzić.', { type: 'error' });
         onStale?.(err);
@@ -113,6 +115,7 @@ export function openCompleteSheet(item, { provider = '', opener, onCompleted, on
       }
       error.textContent = err?.message || 'Nie udało się potwierdzić realizacji. Spróbuj ponownie.';
       error.hidden = false;
+      confirmBtn.focus({ preventScroll: true });
     }
   }
 }

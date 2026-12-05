@@ -17,6 +17,15 @@ export function formatSc(amount) {
   return `${text.replace(/[\s\u00a0\u202f]/g, '\u00a0')} SC`;
 }
 
+/** Price filter range in whole Swapcoins: "1 000–5 000 SC", "od 1 000 SC", "do 5 000 SC" ("" when open on both ends). */
+export function formatScRange(min, max) {
+  const has = (v) => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v));
+  if (has(min) && has(max)) return `${formatSc(min).replace(/\s*SC$/, '')}–${formatSc(max)}`;
+  if (has(min)) return `od ${formatSc(min)}`;
+  if (has(max)) return `do ${formatSc(max)}`;
+  return '';
+}
+
 export function formatPrice({ price_type: type, price_amount: amount }) {
   const hasAmount = amount !== null && amount !== undefined && amount !== '' && Number.isFinite(Number(amount));
   switch (type) {

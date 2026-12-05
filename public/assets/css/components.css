@@ -1218,3 +1218,8 @@ textarea.input { padding-block: var(--s-3); min-height: 140px; resize: vertical;
 .act.is-static .status-pill--done { animation: pop-in 260ms var(--ease) both; }
 .act__title[tabindex="-1"]:focus { outline: none; }
 .act__title[tabindex="-1"]:focus-visible { outline: 2px solid var(--focus, var(--brand)); outline-offset: 4px; border-radius: var(--r-sm); }
+.me-head__title[tabindex="-1"]:focus { outline: none; }
+.me-head__title[tabindex="-1"]:focus-visible { outline: 2px solid var(--focus, var(--brand)); outline-offset: 4px; border-radius: var(--r-sm); }
+
+/* ---------- Listing form: priced need above the author's balance ---------- */
+.lform__sc-warn:not(:empty) { margin-top: var(--s-2); }

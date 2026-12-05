@@ -68,3 +68,13 @@ test('formatSc groups with a non-breaking space', () => {
   assert.equal(formatSc(1300000), '1\u00a0300\u00a0000 SC');
   assert.equal(formatSc(999), '999 SC');
 });
+
+test('formatScRange: grouped Swapcoin ranges for the price filter chip', async () => {
+  const { formatScRange } = await import('../../public/assets/js/lib/format.js');
+  const nb = ' ';
+  assert.equal(formatScRange(1000, 5000), `1${nb}000–5${nb}000 SC`);
+  assert.equal(formatScRange(1000, null), `od 1${nb}000 SC`);
+  assert.equal(formatScRange(null, 13000), `do 13${nb}000 SC`);
+  assert.equal(formatScRange(0, 520), `0–520 SC`);
+  assert.equal(formatScRange(null, null), '');
+});

@@ -10,6 +10,7 @@ import { contactCard } from '../components/contactCard.js';
 import { icon } from '../components/icons.js';
 import { toast } from '../components/toast.js';
 import { openCompleteSheet, COMPLETE_LABEL, DONE_LABEL } from '../components/completeSheet.js';
+import { awaitingConfirmation } from '../lib/wallet.js';
 
 const TABS = ['mine', 'takeovers'];
 const STATUSES = ['active', 'taken', 'closed'];
@@ -125,7 +126,7 @@ function activityItem(item, key) {
   return h(
     'article',
     { class: `act card--${item.type} act--${status}`, dataset: { id: item.id } },
-    h('div', { class: 'act__top' }, typeBadge(item.type), categoryTag(item.category), item.completed_at ? donePill() : statusPill(item.status)),
+    h('div', { class: 'act__top' }, typeBadge(item.type), categoryTag(item.category), pillFor(item, key)),
     h('h2', { class: 'act__title', id: `act-title-${item.id}` }, h('a', { href: listingUrl(item.id) }, item.title)),
     h(
       'ul',
@@ -163,6 +164,19 @@ function activityItem(item, key) {
       : null,
   );
 }
+
+function pillFor(item, key) {
+  if (item.completed_at) return donePill();
+  // Provider side of a taken order: only the payer can confirm, so this one waits.
+  if (awaitingConfirmation(item, key)) return waitingPill();
+  return statusPill(item.status);
+}
+
+function waitingPill() {
+  return h('span', { class: 'status-pill status-pill--taken' }, icon('clock', { size: 14 }), h('span', {}, WAITING_LABEL));
+}
+
+const WAITING_LABEL = 'Czeka na potwierdzenie';
 
 function statusPill(status) {
   const map = {
@@ -261,6 +275,11 @@ function completeTakeover(item, key, btn) {
       heading.focus({ preventScroll: true });
       fresh.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
     },
-    onStale: () => load(),
+    // The list is rebuilt, so the opener is gone: continue at the page heading once it has re-rendered.
+    onStale: async () => {
+      await load();
+      const heading = document.querySelector('.me-head__title');
+      heading?.focus({ preventScroll: false });
+    },
   });
 }
