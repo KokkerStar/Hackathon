@@ -118,7 +118,7 @@ function renderList() {
   }
   if (key === 'saved') {
     els.list.replaceChildren(...items.map((item, i) => {
-      const card = listingCard(item, { onSaveChange: onSavedChange, onTake: onSavedTake });
+      const card = listingCard(item, { onSaveChange: onSavedChange, onTake: onSavedTake, headingLevel: 2 });
       card.style.setProperty('--i', String(Math.min(i, 8)));
       return card;
     }));

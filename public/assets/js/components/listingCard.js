@@ -44,10 +44,11 @@ export function listingUrl(id) {
  * @param item listing from GET /api/listings
  * @param opts.onVote(item)           server-confirmed vote (item carries new upvotes/downvotes/score/my_vote)
  * @param opts.onSaveChange(item)     server-confirmed save/unsave (item.is_saved updated)
+ * @param opts.headingLevel          title heading level (3 on the board, 2 under the page h1 on "Moje")
  * @param opts.onTake(item, outcome)  outcome 'taken' (we took it) | 'gone' (someone was faster / it disappeared –
  *                                    also when a vote finds it no longer active)
  */
-export function listingCard(item, { onVote, onTake, onSaveChange } = {}) {
+export function listingCard(item, { onVote, onTake, onSaveChange, headingLevel = 3 } = {}) {
   const place = [item.city?.name, item.distance_km !== undefined ? formatDistance(item.distance_km) : null]
     .filter(Boolean)
     .join(' · ');
@@ -73,7 +74,7 @@ export function listingCard(item, { onVote, onTake, onSaveChange } = {}) {
       h('div', { class: 'card__tags' }, typeBadge(item.type), categoryTag(item.category)),
       save ? h('div', { class: 'card__save', 'data-slot': 'save' }, save) : null,
     ),
-    h('h3', { class: 'card__title' }, h('a', { href: listingUrl(item.id), class: 'card__link' }, item.title)),
+    h(`h${headingLevel}`, { class: 'card__title' }, h('a', { href: listingUrl(item.id), class: 'card__link' }, item.title)),
     item.description_excerpt ? h('p', { class: 'card__excerpt' }, item.description_excerpt) : null,
     h(
       'ul',
