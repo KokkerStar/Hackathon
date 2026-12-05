@@ -10,10 +10,11 @@ use App\Http\JsonResponse;
 use App\Http\Request;
 use App\Listings\ListingFilters;
 use App\Listings\ListingRepository;
+use App\Listings\ListingService;
 
 final class ListingController
 {
-    public function __construct(private readonly ListingRepository $repository = new ListingRepository())
+    public function __construct(private readonly ListingRepository $repository = new ListingRepository(), private readonly ListingService $service = new ListingService())
     {
     }
 
@@ -39,6 +40,30 @@ final class ListingController
         }
 
         return JsonResponse::ok($listing);
+    }
+
+    public function store(Request $request, array $params = []): JsonResponse
+    {
+        $userId = SessionGuard::requireUser();
+        $id = $this->service->create($userId, $request->json());
+
+        return JsonResponse::ok(['id' => $id], 201);
+    }
+
+    public function update(Request $request, array $params = []): JsonResponse
+    {
+        $userId = SessionGuard::requireUser();
+        $id = (int) $params['id'];
+        $this->service->update($userId, $id, $request->json());
+
+        return JsonResponse::ok($this->repository->findById($id, $userId));
+    }
+
+    public function close(Request $request, array $params = []): JsonResponse
+    {
+        $this->service->close(SessionGuard::requireUser(), (int) $params['id']);
+
+        return JsonResponse::ok(null, 204);
     }
 
     private function viewerId(): ?int

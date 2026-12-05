@@ -1,5 +1,5 @@
 // Listing detail page: listing.html?id=123
-import { apiGet } from '../lib/api.js';
+import { apiGet, apiSend } from '../lib/api.js';
 import { h } from '../lib/dom.js';
 import { formatDateRange, formatRelative, parseApiDate } from '../lib/format.js';
 import { mountHeader } from '../components/header.js';
@@ -99,11 +99,34 @@ function render(item) {
           // Task 9 fills these: vote buttons and the take action ("Przejmuję" / "Pomogę").
           h('div', { class: 'detail__votes', id: 'listing-votes', 'data-slot': 'votes' }, h('span', { class: 'detail__votes-label' }, 'Głosy sąsiadów'), voteTally(item)),
           h('div', { class: 'detail__actions', id: 'listing-actions', 'data-slot': 'take' }),
+          item.is_mine && item.status === 'active' ? ownerActions(item) : null,
           h('div', { class: 'detail__share' }, shareBtn),
         ),
       ),
     ),
   );
+}
+
+function ownerActions(item) {
+  return h(
+    'div',
+    { class: 'detail__owner', 'data-slot': 'owner' },
+    h('a', { class: 'btn btn--soft btn--sm', href: `new.html?id=${item.id}` }, 'Edytuj'),
+    h('button', { type: 'button', class: 'btn btn--danger btn--sm', onClick: (e) => closeListing(item, e.currentTarget) }, 'Zamknij ogłoszenie'),
+  );
+}
+
+async function closeListing(item, btn) {
+  if (!confirm('Zamknąć to ogłoszenie? Zniknie z tablicy i nie będzie można tego cofnąć.')) return;
+  btn.disabled = true;
+  try {
+    await apiSend('DELETE', `api/listings/${item.id}`);
+    toast('Ogłoszenie zamknięte.', { type: 'success' });
+    setTimeout(() => location.assign('index.html'), 600);
+  } catch (err) {
+    toast(err?.message || 'Nie udało się zamknąć ogłoszenia.', { type: 'error' });
+    btn.disabled = false;
+  }
 }
 
 function initials(name = '') {

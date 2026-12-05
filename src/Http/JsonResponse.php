@@ -38,6 +38,9 @@ final class JsonResponse
     {
         http_response_code($this->status);
         header('Content-Type: application/json; charset=utf-8');
+        if ($this->status === 204) {
+            return; // a 204 must not carry a body
+        }
         echo json_encode($this->body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION);
     }
 }

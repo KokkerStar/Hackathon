@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { validateListing, parseAmount } from '../../public/assets/js/lib/listingForm.js';
+
+const ok = { type: 'offer', category_id: 1, title: 'Korepetycje', description: 'x'.repeat(30), price_type: 'free', price_amount: '', city_id: 1, available_from: '', available_to: '' };
+
+test('valid listing has no errors', () => assert.deepEqual(validateListing(ok), {}));
+test('fixed price needs an amount', () => assert.ok(validateListing({ ...ok, price_type: 'fixed' }).price_amount));
+test('fixed price rejects out-of-range and junk', () => {
+  assert.ok(validateListing({ ...ok, price_type: 'fixed', price_amount: '100001' }).price_amount);
+  assert.ok(validateListing({ ...ok, price_type: 'fixed', price_amount: 'abc' }).price_amount);
+  assert.deepEqual(validateListing({ ...ok, price_type: 'fixed', price_amount: '50,5' }), {});
+});
+test('free ignores a leftover amount', () => assert.deepEqual(validateListing({ ...ok, price_amount: 'abc' }), {}));
+test('title and description limits', () => {
+  const e = validateListing({ ...ok, title: 'abc', description: 'krótki' });
+  assert.ok(e.title && e.description);
+  assert.ok(validateListing({ ...ok, title: 'x'.repeat(101) }).title);
+});
+test('dates must be ordered', () => assert.ok(validateListing({ ...ok, available_from: '2026-12-10', available_to: '2026-12-01' }).available_to));
+test('parseAmount', () => { assert.equal(parseAmount('12,5'), 12.5); assert.ok(Number.isNaN(parseAmount('-1'))); });

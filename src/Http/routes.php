@@ -14,6 +14,9 @@ $router->add('GET', '/api/categories', [new CategoryController(), 'index']);
 $router->add('GET', '/api/cities', [new CityController(), 'index']);
 $router->add('GET', '/api/listings', [new ListingController(), 'index']);
 $router->add('GET', '/api/listings/{id}', [new ListingController(), 'show']);
+$router->add('POST', '/api/listings', [new ListingController(), 'store']);
+$router->add('PATCH', '/api/listings/{id}', [new ListingController(), 'update']);
+$router->add('DELETE', '/api/listings/{id}', [new ListingController(), 'close']);
 
 $router->add('POST', '/api/auth/register', [new AuthController(), 'register']);
 $router->add('POST', '/api/auth/login', [new AuthController(), 'login']);
