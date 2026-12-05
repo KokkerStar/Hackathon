@@ -9,6 +9,7 @@ use App\Controllers\ListingController;
 use App\Controllers\MeController;
 use App\Controllers\TakeoverController;
 use App\Controllers\VoteController;
+use App\Controllers\WalletController;
 use App\Http\Router;
 
 $router = new Router();
@@ -27,6 +28,7 @@ $router->add('POST', '/api/listings/{id}/complete', [new TakeoverController(), '
 
 $router->add('GET', '/api/me/listings', [new MeController(), 'listings']);
 $router->add('GET', '/api/me/takeovers', [new MeController(), 'takeovers']);
+$router->add('GET', '/api/me/wallet', [new WalletController(), 'show']);
 
 $router->add('POST', '/api/auth/register', [new AuthController(), 'register']);
 $router->add('POST', '/api/auth/login', [new AuthController(), 'login']);

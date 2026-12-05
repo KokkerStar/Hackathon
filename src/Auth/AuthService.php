@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Auth;
 
 use App\Http\ApiException;
+use App\Rewards\ReferralService;
 use App\Support\Db;
 use App\Support\Validator;
 use App\Wallet\WalletService;
@@ -60,12 +61,20 @@ final class AuthService
                 }
             }
         }
+        $referrerId = null;
+        $rawCode = $input['referral_code'] ?? null;
+        if ($rawCode !== null && $rawCode !== '') {
+            $referrerId = is_string($rawCode) ? (new ReferralService($this->pdo, new WalletService($this->pdo)))->findReferrer($rawCode) : null;
+            if ($referrerId === null && (!is_string($rawCode) || trim($rawCode) !== '')) {
+                $v->add('referral_code', 'Nieznany kod polecający');
+            }
+        }
         $v->assertValid();
 
         $this->pdo->beginTransaction();
         try {
-            $st = $this->pdo->prepare('INSERT INTO users (email, password_hash, display_name, city_id) VALUES (?, ?, ?, ?)');
-            $st->execute([$email, password_hash($password, PASSWORD_DEFAULT), $name, $cityId]);
+            $st = $this->pdo->prepare('INSERT INTO users (email, password_hash, display_name, city_id, referred_by) VALUES (?, ?, ?, ?, ?)');
+            $st->execute([$email, password_hash($password, PASSWORD_DEFAULT), $name, $cityId, $referrerId]);
             $id = (int) $this->pdo->lastInsertId();
             $tx = (new WalletService($this->pdo))->credit($id, WalletService::SIGNUP_BONUS, 'signup_bonus', 'Bonus powitalny za założenie konta');
             $this->pdo->commit();
