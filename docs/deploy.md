@@ -41,10 +41,12 @@ Aplikacja to statyczny frontend (`public/`) + API w czystym PHP (`public/api/ind
 - Bez dostępu do SSH: uruchom `composer install --no-dev` lokalnie i wgraj `vendor/`; migracje można wykonać lokalnie, wskazując zdalną bazę w `.env`, albo zaimportować `database/migrations/*.sql` (a dla demo `database/seed/{categories,cities,demo}.sql`) przez phpMyAdmin, w tej kolejności.
 - `public/api/.htaccess` kieruje każde żądanie niebędące plikiem do `public/api/index.php`. Na nginx odpowiednik: `location /api/ { try_files $uri /api/index.php?$query_string; }` z przekazaniem do PHP-FPM.
 
+Wbudowany serwer `php -S` jest jednowątkowy i służy wyłącznie do rozwoju i demo, nie do produkcji.
+
 ## Lista kontrolna przed uruchomieniem
 
 - [ ] HTTPS włączone dla całej domeny (przekierowanie z HTTP).
-- [ ] Ciasteczko sesji `podaj_sid` ma flagę `Secure`: aplikacja ustawia ją automatycznie, gdy host to nie `localhost`/`127.0.0.1` (`SessionGuard::open`). Sprawdź w narzędziach przeglądarki, że po zalogowaniu ma `Secure`, `HttpOnly`, `SameSite=Lax`.
+- [ ] Ciasteczko sesji `podaj_sid` ma flagę `Secure`: aplikacja ustawia ją automatycznie, gdy żądanie przyszło po HTTPS (`$_SERVER['HTTPS']`, `REQUEST_SCHEME=https` albo port 443; `SessionGuard::useSecureCookie`). Za proxy terminującym TLS ustaw `TRUST_PROXY=1`, wtedy brany jest pod uwagę `X-Forwarded-Proto`. Zmienne `TRUST_PROXY` i `SESSION_SECURE` czytane są wyłącznie ze środowiska procesu (nie z `.env`). `SESSION_SECURE=0|1` wymusza wartość (np. `0` dla demo po zwykłym HTTP w sieci lokalnej). Sprawdź w narzędziach przeglądarki, że po zalogowaniu ma `Secure`, `HttpOnly`, `SameSite=Lax`.
 - [ ] `display_errors=0` (w `php.ini` albo `.user.ini`), `log_errors=1`. Nieobsłużone błędy API są logowane przez `error_log` i zwracają klientowi tylko `internal_error`.
 - [ ] `.env` nie jest dostępny z sieci (sprawdź `https://domena/.env` → 404) i nie jest w repozytorium (jest w `.gitignore`).
 - [ ] Użytkownik MySQL ma tylko uprawnienia do bazy aplikacji.
@@ -68,6 +70,6 @@ curl http://127.0.0.1:8099/                    # 200
 curl "http://127.0.0.1:8099/api/listings?q=%C5%B9d%C5%BAb%C5%82o"   # zwraca ogłoszenie „…Źdźbło-projekt w ogrodzie”
 ```
 
-Testy na tym samym kodzie: `vendor/bin/phpunit` – 118 testów OK; `npm run test:js` – 38/38; `npm run test:e2e` – 2/2 (przejście scenariusza na telefonie 390×844, własna baza `podaj_e2e`).
+Testy na tym samym kodzie: `vendor/bin/phpunit` – 134 testy OK; `npm run test:js` – 38/38; `npm run test:e2e` – 2/2 (przejście scenariusza na telefonie 390×844, własna baza `podaj_e2e`).
 
 Test E2E na zdalnym adresie nie jest możliwy bez zmian: `playwright.config.mjs` sam uruchamia lokalny serwer i bazę.
