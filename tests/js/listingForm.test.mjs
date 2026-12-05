@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateListing, parseAmount, effectiveAmount, payloadAmount } from '../../public/assets/js/lib/listingForm.js';
+import { validateListing, parseAmount, effectiveAmount, payloadAmount, PRICE_TYPES } from '../../public/assets/js/lib/listingForm.js';
 
 const ok = { type: 'offer', category_id: 1, title: 'Korepetycje', description: 'x'.repeat(30), price_type: 'free', price_amount: '', city_id: 1, available_from: '', available_to: '' };
 
@@ -21,20 +21,26 @@ test('title and description limits', () => {
 test('dates must be ordered', () => assert.ok(validateListing({ ...ok, available_from: '2026-12-10', available_to: '2026-12-01' }).available_to));
 test('parseAmount', () => { assert.equal(parseAmount('125'), 125); assert.ok(Number.isNaN(parseAmount('-1'))); });
 
-const neg = { ...ok, price_type: 'negotiable' };
-test('negotiable: empty amount is valid', () => assert.deepEqual(validateListing(neg), {}));
-test('negotiable: amount "80" is valid and kept', () => {
-  assert.deepEqual(validateListing({ ...neg, price_amount: '80' }), {});
-  assert.equal(effectiveAmount('negotiable', '80'), '80');
-  assert.equal(payloadAmount('negotiable', '80'), 80);
-  assert.equal(payloadAmount('negotiable', ''), null);
+test('form offers exactly two price types: Za darmo and Stała cena', () => {
+  assert.deepEqual(PRICE_TYPES.map(([k, label]) => [k, label]), [['free', 'Za darmo'], ['fixed', 'Stała cena']]);
 });
-test('negotiable: junk amount errors on price_amount', () => assert.ok(validateListing({ ...neg, price_amount: 'abc' }).price_amount));
-test('free/exchange: stale amount is ignored and not sent', () => {
-  for (const t of ['free', 'exchange']) {
-    assert.deepEqual(validateListing({ ...ok, price_type: t, price_amount: 'abc' }), {});
-    assert.equal(effectiveAmount(t, 'abc'), '');
-    assert.equal(payloadAmount(t, '50'), null);
+test('fixed: amount "80" is valid and sent as a number', () => {
+  assert.deepEqual(validateListing({ ...ok, price_type: 'fixed', price_amount: '80' }), {});
+  assert.deepEqual(validateListing({ ...ok, price_type: 'fixed', price_amount: '0' }), {});
+  assert.equal(effectiveAmount('fixed', '80'), '80');
+  assert.equal(payloadAmount('fixed', '80'), 80);
+  assert.equal(payloadAmount('fixed', ''), null);
+});
+test('legacy price types (negotiable, exchange) are rejected by the form', () => {
+  for (const t of ['negotiable', 'exchange', '']) {
+    assert.equal(validateListing({ ...ok, price_type: t, price_amount: '80' }).price_type, 'Wybierz rodzaj ceny', t);
+    assert.equal(effectiveAmount(t, '80'), '', t);
+    assert.equal(payloadAmount(t, '80'), null, t);
   }
+});
+test('free: stale amount is ignored and not sent', () => {
+  assert.deepEqual(validateListing({ ...ok, price_type: 'free', price_amount: 'abc' }), {});
+  assert.equal(effectiveAmount('free', 'abc'), '');
+  assert.equal(payloadAmount('free', '50'), null);
   assert.equal(payloadAmount('fixed', '520'), 520);
 });

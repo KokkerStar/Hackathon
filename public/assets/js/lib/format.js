@@ -26,18 +26,11 @@ export function formatScRange(min, max) {
   return '';
 }
 
-export function formatPrice({ price_type: type, price_amount: amount }) {
+/** "Za darmo" or the fixed price in SC. Any other (legacy) type shows its amount if it has one, otherwise "—". */
+export function formatPrice({ price_type: type, price_amount: amount } = {}) {
+  if (type === 'free') return 'Za darmo';
   const hasAmount = amount !== null && amount !== undefined && amount !== '' && Number.isFinite(Number(amount));
-  switch (type) {
-    case 'free':
-      return 'Za darmo';
-    case 'exchange':
-      return 'Wymiana';
-    case 'fixed':
-      return hasAmount ? formatSc(amount) : 'Do negocjacji';
-    default:
-      return hasAmount ? `ok. ${formatSc(amount)} · do negocjacji` : 'Do negocjacji';
-  }
+  return hasAmount ? formatSc(amount) : '—';
 }
 
 export function formatDistance(km) {

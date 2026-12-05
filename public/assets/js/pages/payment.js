@@ -81,7 +81,7 @@ const state = {
   balance: null, // null = unknown (loading or failed)
   balanceLoaded: false,
   listing: null,
-  noPayment: null, // 'free' | 'exchange' when the listing has no payment at all
+  noPayment: null, // 'free' when the listing has no payment at all
   unit: 'pln', // unit of the amount field: 'pln' | 'sc'
   tierIndex: -1, // tier shown in the table
   announcedTier: -1, // last tier read out by the live region
@@ -403,10 +403,9 @@ function renderCalc(b) {
   );
 }
 
-// ---------- "Bez płatności" (free / exchange listing) ----------
+// ---------- "Bez płatności" (free listing) ----------
 
 function renderNoPayment() {
-  const free = state.noPayment === 'free';
   els.input.value = '';
   els.input.disabled = true;
   els.input.placeholder = 'Bez płatności';
@@ -416,7 +415,7 @@ function renderNoPayment() {
   els.field.classList.add('is-disabled');
   els.error.hidden = true;
   els.hint.hidden = false;
-  els.hint.textContent = free ? 'Ogłoszenie za darmo – nie ma kwoty do wpisania.' : 'Ogłoszenie na wymianę – nie ma kwoty do wpisania.';
+  els.hint.textContent = 'Ogłoszenie za darmo – nie ma kwoty do wpisania.';
   els.convert.hidden = true;
 
   setMoney(els.amount, els.amountSc, 0);
@@ -437,7 +436,7 @@ function renderNoPayment() {
   highlightTier(-1, 0);
   els.calc.replaceChildren(
     h('span', { class: 'pay-calc__label' }, 'Bez płatności'),
-    h('span', { class: 'pay-calc__muted' }, `Ogłoszenia ${free ? 'za darmo' : 'na wymianę'} nie przenoszą Swapcoinów, więc prowizja Swap it ich nie dotyczy.`),
+    h('span', { class: 'pay-calc__muted' }, 'Ogłoszenia za darmo nie przenoszą Swapcoinów, więc prowizja Swap it ich nie dotyczy.'),
   );
 }
 
@@ -497,14 +496,14 @@ async function loadPrefill() {
       state.noPayment = listing.price_type;
       renderContext(listing);
       setBackToListing(listing);
-      const what = listing.price_type === 'free' ? 'za darmo' : 'na wymianę';
-      showListingNotice(`To ogłoszenie jest ${what} – nie ma płatności ani prowizji.`, { tone: 'calm', title: 'Bez płatności' });
+      showListingNotice('To ogłoszenie jest za darmo – nie ma płatności ani prowizji.', { tone: 'calm', title: 'Bez płatności' });
       update({ announce: false });
       return;
     }
     if (!isPriced(listing)) {
+      // Legacy data (a price type that no longer exists, or no amount): nothing to prefill.
       els.context.hidden = true;
-      showListingNotice('To ogłoszenie nie ma podanej ceny (do negocjacji). Wpisz uzgodnioną kwotę, żeby policzyć prowizję.');
+      showListingNotice('To ogłoszenie nie ma podanej ceny. Wpisz uzgodnioną kwotę, żeby policzyć prowizję.');
       setBackToListing(listing);
       return;
     }
@@ -550,8 +549,7 @@ function setBackToListing(listing) {
 function roleNote(listing) {
   const author = listing.author?.display_name || 'autor';
   if (isNonMonetary(listing)) {
-    const what = listing.price_type === 'free' ? 'za darmo' : 'na wymianę';
-    return listing.is_mine ? `To Twoje ogłoszenie ${what}.` : `Ogłoszenie ${what} od: ${author}.`;
+    return listing.is_mine ? 'To Twoje ogłoszenie za darmo.' : `Ogłoszenie za darmo od: ${author}.`;
   }
   if (listing.type === 'need') {
     return listing.is_mine
@@ -564,7 +562,6 @@ function roleNote(listing) {
 }
 
 function renderContext(listing) {
-  const negotiable = listing.price_type === 'negotiable';
   els.context.replaceChildren(
     h('span', { class: 'avatar pay-context__avatar', 'aria-hidden': 'true' }, initials(listing.author?.display_name)),
     h(
@@ -572,7 +569,7 @@ function renderContext(listing) {
       { class: 'pay-context__body' },
       h('p', { class: 'pay-context__eyebrow' }, listing.type === 'need' ? 'Prośba o pomoc' : 'Oferta'),
       h('a', { class: 'pay-context__title', href: `listing.html?id=${listing.id}` }, listing.title),
-      h('p', { class: 'pay-context__meta' }, roleNote(listing), negotiable ? ' Cena do negocjacji – możesz zmienić kwotę.' : ''),
+      h('p', { class: 'pay-context__meta' }, roleNote(listing)),
     ),
   );
   els.context.classList.toggle('pay-context--need', listing.type === 'need');

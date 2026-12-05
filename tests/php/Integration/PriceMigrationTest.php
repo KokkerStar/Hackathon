@@ -54,4 +54,44 @@ final class PriceMigrationTest extends TestCase
         )->fetchColumn();
         $this->assertSame('int unsigned', strtolower($type));
     }
+
+    public function testMigration007KeepsOnlyFixedOrFreeAndIsIdempotent(): void
+    {
+        foreach (['001_schema.sql', '002_login_attempts.sql', '003_swapcoins.sql', '004_prices_sc.sql'] as $f) {
+            $this->apply($f);
+        }
+        $this->pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
+        $ins = $this->pdo->prepare(
+            "INSERT INTO listings (user_id, type, category_id, title, description, price_type, price_amount, city_id, lat, lng, status)
+             VALUES (1, 'offer', 1, ?, 'Opis', ?, ?, 1, 52.2, 21.0, ?)"
+        );
+        foreach ([
+            ['neg-amount', 'negotiable', 65, 'active'],
+            ['neg-taken', 'negotiable', 130, 'taken'],
+            ['neg-null', 'negotiable', null, 'active'],
+            ['exch', 'exchange', null, 'active'],
+            ['exch-taken', 'exchange', null, 'taken'],
+            ['fixed', 'fixed', 520, 'active'],
+            ['free', 'free', null, 'active'],
+        ] as $row) {
+            $ins->execute($row);
+        }
+
+        $read = fn (): array => $this->pdo->query('SELECT title, price_type, price_amount, status FROM listings ORDER BY id')->fetchAll(PDO::FETCH_NUM);
+        $expected = [
+            ['neg-amount', 'fixed', '65', 'active'],
+            ['neg-taken', 'fixed', '130', 'taken'],
+            ['neg-null', 'negotiable', null, 'closed'],
+            ['exch', 'exchange', null, 'closed'],
+            ['exch-taken', 'exchange', null, 'taken'],
+            ['fixed', 'fixed', '520', 'active'],
+            ['free', 'free', null, 'active'],
+        ];
+
+        $this->apply('007_only_fixed_or_free.sql');
+        $this->assertEquals($expected, $read());
+
+        $this->apply('007_only_fixed_or_free.sql');
+        $this->assertEquals($expected, $read(), 'running 007 twice changes nothing');
+    }
 }

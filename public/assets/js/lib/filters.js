@@ -1,7 +1,8 @@
 // Pure board-filter state <-> URL <-> API params. No DOM access (tested with node --test).
 
 export const SORTS = ['popular', 'newest', 'distance', 'price_asc', 'price_desc'];
-export const PRICE_TYPES = ['free', 'exchange', 'fixed', 'negotiable'];
+// Only these two price types exist; legacy values (exchange, negotiable) in old links are dropped silently.
+export const PRICE_TYPES = ['free', 'fixed'];
 export const TYPES = ['offer', 'need'];
 export const RADII = [5, 10, 20, 50, 100];
 
@@ -98,7 +99,8 @@ function pairs(f) {
     add('lng', f.lng);
   }
   if (hasOrigin(f)) add('radius_km', f.radiusKm); // a radius without a city/point means nothing
-  if (f.priceTypes?.length) add('price_type', f.priceTypes.join(','));
+  const priceTypes = (f.priceTypes ?? []).filter((t) => PRICE_TYPES.includes(t)); // never send a value the API rejects
+  if (priceTypes.length) add('price_type', priceTypes.join(','));
   add('price_min', f.priceMin);
   add('price_max', f.priceMax);
   add('available_from', f.availableFrom);
@@ -130,7 +132,7 @@ export function activeFilterCount(f) {
   if (f.type) n++;
   if (f.categories?.length) n++;
   if (hasOrigin(f)) n++;
-  if (f.priceTypes?.length) n++;
+  if (f.priceTypes?.some((t) => PRICE_TYPES.includes(t))) n++;
   if (f.priceMin !== null || f.priceMax !== null) n++;
   if (f.availableFrom || f.availableTo) n++;
   return n;

@@ -10,7 +10,7 @@ use App\Support\Validator;
 final class ListingFilters
 {
     public const SORTS = ['popular', 'newest', 'distance', 'price_asc', 'price_desc'];
-    public const PRICE_TYPES = ['free', 'exchange', 'fixed', 'negotiable'];
+    public const PRICE_TYPES = ['free', 'fixed'];
 
     /**
      * @param int[] $categoryIds

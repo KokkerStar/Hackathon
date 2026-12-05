@@ -118,7 +118,7 @@ final class ListingService
         $type = $v->enum('type', $get('type'), ['offer', 'need']);
         $title = $v->string('title', $get('title'), 5, 100);
         $description = $v->string('description', $get('description'), 20, 2000);
-        $priceType = $v->enum('price_type', $get('price_type'), ['free', 'exchange', 'fixed', 'negotiable']);
+        $priceType = $v->enum('price_type', $get('price_type'), ['free', 'fixed']);
         $categoryId = $v->int('category_id', $get('category_id'), 1, 65535);
         $cityId = $v->int('city_id', $get('city_id'), 1, 65535);
         if ($categoryId !== null && !$this->exists('categories', $categoryId)) {
@@ -135,10 +135,8 @@ final class ListingService
             } else {
                 $amount = $v->int('price_amount', $amount, 0, 1300000);
             }
-        } elseif ($priceType === 'negotiable' && $amount !== null) {
-            $amount = $v->int('price_amount', $amount, 0, 1300000);
         } else {
-            $amount = null; // free / exchange never carry an amount
+            $amount = null; // free never carries an amount
         }
 
         $from = $this->emptyToNull($get('available_from'));

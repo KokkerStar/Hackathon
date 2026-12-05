@@ -51,7 +51,16 @@ let dict = { categories: [], cities: [] };
 let panel;
 
 mountHeader();
+dropLegacyParams();
 init();
+
+/** Old links may carry price types that no longer exist (exchange, negotiable): rewrite the URL without them. */
+function dropLegacyParams() {
+  const raw = new URLSearchParams(location.search).get('price_type');
+  if (raw !== null && raw.split(',').map((s) => s.trim()).filter(Boolean).join(',') !== state.filters.priceTypes.join(',')) {
+    history.replaceState(history.state, '', location.pathname + filtersToSearch(state.filters) + location.hash);
+  }
+}
 
 async function init() {
   renderControls();

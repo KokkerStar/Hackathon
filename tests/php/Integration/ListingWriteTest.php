@@ -121,13 +121,35 @@ final class ListingWriteTest extends HttpServerTestCase
         $this->assertArrayHasKey('available_to', $b['error']['fields']);
     }
 
-    public function testFreeAndExchangeStoreNullAmount(): void
+    public function testFreeStoresNullAmount(): void
     {
         $csrf = $this->signUp();
-        foreach (['free', 'exchange'] as $pt) {
-            $id = $this->create($csrf, ['price_type' => $pt, 'price_amount' => 40]);
-            $this->assertNull(self::$pdo->query("SELECT price_amount FROM listings WHERE id = $id")->fetchColumn());
+        $id = $this->create($csrf, ['price_type' => 'free', 'price_amount' => 40]);
+        $this->assertNull(self::$pdo->query("SELECT price_amount FROM listings WHERE id = $id")->fetchColumn());
+    }
+
+    public function testRetiredPriceTypesRejectedOnCreate(): void
+    {
+        $csrf = $this->signUp();
+        foreach (['negotiable', 'exchange'] as $pt) {
+            foreach ([null, 40] as $amount) {
+                [$s, $b] = $this->call('POST', '/api/listings', $this->valid(['price_type' => $pt, 'price_amount' => $amount]), ['X-CSRF-Token' => $csrf]);
+                $this->assertSame(422, $s, "$pt/" . var_export($amount, true));
+                $this->assertSame('Nieprawidłowa wartość', $b['error']['fields']['price_type']);
+            }
         }
+    }
+
+    public function testRetiredPriceTypesRejectedOnPatch(): void
+    {
+        $csrf = $this->signUp();
+        $id = $this->create($csrf, ['price_type' => 'fixed', 'price_amount' => 40]);
+        foreach (['negotiable', 'exchange'] as $pt) {
+            [$s, $b] = $this->call('PATCH', "/api/listings/$id", ['price_type' => $pt], ['X-CSRF-Token' => $csrf]);
+            $this->assertSame(422, $s, $pt);
+            $this->assertArrayHasKey('price_type', $b['error']['fields']);
+        }
+        $this->assertSame('fixed', self::$pdo->query("SELECT price_type FROM listings WHERE id = $id")->fetchColumn());
     }
 
     public function testScriptTitleStoredAndReturnedLiterally(): void

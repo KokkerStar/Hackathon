@@ -659,12 +659,10 @@ textarea.input { padding-block: var(--s-3); min-height: 140px; resize: vertical;
 .opt--offer .opt__input:checked + .opt__box { background: var(--offer-soft); border-color: var(--offer); color: var(--offer-text); }
 .opt--need .opt__input:checked + .opt__box { background: var(--need-soft); border-color: var(--need); color: var(--need-text); }
 .seg { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s-2); }
-.seg--4 { grid-template-columns: repeat(2, 1fr); }
 .cat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-2); }
 .opt__box > span::first-letter { text-transform: uppercase; } /* category names are stored lower-case */
 .cat-grid .opt__box { flex-direction: column; min-height: 76px; font-size: var(--fs-xs); line-height: 1.2; }
 @media (min-width: 560px) {
-  .seg--4 { grid-template-columns: repeat(4, 1fr); }
   .cat-grid { grid-template-columns: repeat(4, 1fr); }
 }
 .lform [aria-invalid="true"] { border-color: var(--danger); }
