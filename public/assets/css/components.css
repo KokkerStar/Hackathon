@@ -1364,6 +1364,7 @@ textarea.input { padding-block: var(--s-3); min-height: 140px; resize: vertical;
   font-variant-numeric: tabular-nums;
   animation: fade-in 180ms var(--ease);
 }
+.pay-convert strong { font-weight: 850; }
 .pay-amount { position: relative; }
 .pay-amount__input {
   min-height: 56px;
@@ -1410,10 +1411,12 @@ textarea.input { padding-block: var(--s-3); min-height: 140px; resize: vertical;
 .pay-summary dd { margin: 0 0 0 auto; font-weight: 700; text-align: right; white-space: nowrap; }
 .pay-summary__rate { color: var(--ink-3); font-weight: 700; white-space: nowrap; }
 .pay-val { display: grid; justify-items: end; gap: 2px; }
-.pay-val__main { white-space: nowrap; }
-.pay-val__sc { color: var(--ink-3); font-family: var(--font-body); font-size: var(--fs-xs); font-weight: 650; letter-spacing: 0; line-height: 1.2; white-space: nowrap; }
-.pay-summary__row--total .pay-val__sc { font-size: var(--fs-sm); color: var(--ink-2); }
-.pay-summary dd.is-negative .pay-val__sc { color: var(--danger); opacity: 0.85; }
+/* SC is the primary unit: bold main value, the PLN equivalent sits under it in a small muted line. */
+.pay-val__main { color: var(--ink); font-size: var(--fs-md); font-weight: 850; white-space: nowrap; }
+.pay-val__sub { color: var(--ink-3); font-family: var(--font-body); font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0; line-height: 1.2; white-space: nowrap; }
+.pay-summary__row--total .pay-val__sub { font-size: var(--fs-sm); color: var(--ink-2); }
+.pay-summary dd.is-negative .pay-val__main { color: var(--danger); }
+.pay-summary dd.is-negative .pay-val__sub { color: var(--danger); opacity: 0.85; }
 .pay-summary__row--total {
   margin-inline: calc(-1 * var(--s-2));
   padding: var(--s-3) var(--s-2);
@@ -1425,7 +1428,7 @@ textarea.input { padding-block: var(--s-3); min-height: 140px; resize: vertical;
   font-family: var(--font-display);
   font-variation-settings: "SOFT" 100;
   font-size: clamp(1.5rem, 0.9rem + 3vw, 2.25rem);
-  font-weight: 650;
+  font-weight: 800;
   line-height: 1;
   letter-spacing: -0.01em;
   color: var(--brand);
@@ -1494,7 +1497,7 @@ textarea.input { padding-block: var(--s-3); min-height: 140px; resize: vertical;
 .pay-receipt dt { color: var(--ink-2); font-size: var(--fs-sm); font-weight: 600; }
 .pay-receipt dd { margin: 0; font-weight: 700; white-space: nowrap; }
 .pay-receipt__row--total dt { color: var(--ink); font-weight: 800; }
-.pay-receipt__row--total .pay-val__main { color: var(--brand); font-size: var(--fs-lg); font-weight: 800; }
+.pay-receipt__row--total .pay-val__main { color: var(--brand); font-size: var(--fs-lg); font-weight: 850; }
 .pay-done__note { justify-self: stretch; margin-top: calc(-1 * var(--s-2)); color: var(--ink-3); font-size: var(--fs-xs); }
 .pay-done__actions { justify-self: stretch; display: grid; gap: var(--s-2); }
 @media (min-width: 480px) { .pay-done__actions { display: flex; flex-wrap: wrap; } }
@@ -1553,9 +1556,9 @@ textarea.input { padding-block: var(--s-3); min-height: 140px; resize: vertical;
 }
 .pay-table tbody tr:last-child > * { border-bottom: 0; }
 .pay-table tbody th { color: var(--ink); font-weight: 650; }
-.pay-table__label { display: block; white-space: nowrap; }
+.pay-table__label { display: block; font-weight: 800; white-space: nowrap; }
 .pay-table__sub { display: block; margin-top: 1px; color: var(--ink-3); font-size: var(--fs-xs); font-weight: 550; white-space: nowrap; }
-.pay-table__ex { display: block; }
+.pay-table__ex { display: block; font-weight: 750; }
 .pay-table__example .pay-table__ex, .pay-table__example .pay-table__sub { white-space: normal; }
 .pay-table__example { min-width: 0; }
 .pay-calc__formula strong { white-space: nowrap; }
@@ -1580,7 +1583,6 @@ textarea.input { padding-block: var(--s-3); min-height: 140px; resize: vertical;
   animation: pop-in 220ms var(--ease) both;
 }
 .pay-tiers__foot { color: var(--ink-2); font-size: var(--fs-sm); }
-.pay-tiers__foot::before { content: "* "; color: var(--ink-3); }
 
 .pay-calc {
   display: grid;
@@ -1592,9 +1594,9 @@ textarea.input { padding-block: var(--s-3); min-height: 140px; resize: vertical;
 }
 .pay-calc__label { color: var(--ink-3); font-size: var(--fs-xs); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
 .pay-calc__formula { font-weight: 650; }
-.pay-calc__formula strong { color: var(--brand); }
+.pay-calc__formula strong { color: var(--brand); font-weight: 850; }
 .pay-calc__muted { color: var(--ink-2); font-size: var(--fs-sm); }
-.pay-calc__pln { white-space: nowrap; }
+.pay-calc__pln { color: var(--ink-2); font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; }
 .pay-calc__note { color: var(--ink-3); font-size: var(--fs-xs); }
 
 /* "Dowiedz się więcej" */
@@ -1620,8 +1622,8 @@ textarea.input { padding-block: var(--s-3); min-height: 140px; resize: vertical;
 .pay-more__body h3:first-child { margin-top: 0; }
 
 @media (max-width: 420px) {
-  .pay-table__example .pay-table__sub { display: none; } /* SC is already under the range in the first column */
-  .pay-table__label { white-space: normal; } /* "307,77–384,62 PLN" may break after the dash */
+  .pay-table__example .pay-table__sub { display: none; } /* PLN is already under the range in the first column */
+  .pay-table__range .pay-table__sub { white-space: normal; } /* "230,85–307,69 PLN" may break after the dash */
   .pay-table thead th, .pay-table tbody td { padding-inline: 6px; }
   .pay-table thead th:first-child, .pay-table tbody th { padding-left: var(--s-4); padding-right: 6px; }
 }

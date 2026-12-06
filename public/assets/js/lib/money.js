@@ -49,10 +49,11 @@ export function parsePlnToSc(text) {
   return normalizeAmount(sc) === null || sc > COMMISSION_MAX_AMOUNT ? null : sc;
 }
 
-/** PLN range label of a COMMISSION_TIERS entry: "do 153,85 PLN" (first tier) or "153,92–230,77 PLN". */
+/** PLN range label of a COMMISSION_TIERS entry: "do 153,85 PLN" (first), "153,92–230,77 PLN", "od 307,77 PLN" (open last tier). */
 export function tierPlnLabel(tier) {
   const num = (sc) => formatScAsPln(sc).replace(/ PLN$/, '');
   if (tier.min <= 1) return `do ${num(tier.max)}${NBSP}PLN`;
+  if (!Number.isFinite(tier.max)) return `od ${num(tier.min)}${NBSP}PLN`;
   return `${num(tier.min)}–${num(tier.max)}${NBSP}PLN`;
 }
 

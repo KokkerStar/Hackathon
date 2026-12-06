@@ -59,3 +59,24 @@ i ekran mówi to wprost.
   prowizja „nie dotyczy”, brak wyróżnionego progu, przycisk symulacji wyłączony, komunikat
   „To ogłoszenie jest za darmo / na wymianę – nie ma płatności ani prowizji.” Pole kwoty ukryte lub zablokowane.
   „Do negocjacji” bez kwoty – jak dotąd (pusta kwota do wpisania).
+
+## Zmiana 3 (Dawid, 2026-12-06): SC na pierwszym planie, ostatni próg bez górnego limitu
+- **SC jest główną jednostką kalkulatora**: wszędzie, gdzie widać obie jednostki, kwota w SC jest pogrubiona i większa,
+  a równowartość w PLN stoi **pod nią** (mniejsza, wyciszona). Dotyczy: wierszy podsumowania (Kwota transakcji, Prowizja,
+  Do zapłaty, Twoje saldo, Saldo po płatności), dużej sumy „Do zapłaty” (duże SC, pod spodem PLN), komunikatu o braku
+  środków („Brakuje Ci 2 438 SC (187,54 PLN) – na tę płatność potrzebujesz 2 538 SC (195,23 PLN).”), plakietki
+  z przeliczeniem pod polem kwoty (w trybie PLN „= 5 000 SC” z pogrubionym SC), ramki „Twoje wyliczenie” (SC pogrubione,
+  „≈ PLN” wyciszone), tabeli progów (zakres SC pogrubiony, zakres PLN pod spodem; przykład najpierw w SC) i potwierdzenia
+  symulacji.
+- Pole kwoty: przełącznik **SC | PLN**, domyślnie **SC** (prefill z ogłoszenia i `?amount=` w SC bez przeliczania).
+  Przełączenie na PLN działa jak dotąd (przeliczenie kwoty, ta sama prowizja).
+- Identyfikatory w HTML: `pay-x-sc` = wartość główna (SC, `.pay-val__main`), `pay-x-pln` = linia pod spodem
+  (`.pay-val__sub`); saldo: `pay-balance-sc` / `pay-balance-pln`.
+- **Ostatni próg: „4 001 SC i więcej”** (PLN: „od 307,77 PLN”), bez górnej granicy 5 000 SC: w `commission.js`
+  `max: Infinity`, `tierPlnLabel()` zwraca „od … PLN” dla progu otwartego. Kolumna „Przykład” dla progu otwartego:
+  „10 000 SC → 50 SC” (769,23 PLN → 3,85 PLN).
+- Usunięte: przypis „Kwoty powyżej 5 000 SC – stawka 0,5%” (pod tabelą zostaje tylko „Przelicznik: 1 PLN = 13 SC.”)
+  i wariant plakietki „Twoja kwota (powyżej …)” – zawsze „Twoja kwota”. „Dowiedz się więcej”: sekcja „Najwyższy próg”
+  zamiast „Kwoty powyżej 5 000 SC”.
+- Bez zmian: stawki 2 / 1,5 / 1 / 0,5%, model (cała kwota × stawka progu, zaokrąglenie do pełnych SC, połówki w górę),
+  maksymalna kwota 1 300 000 SC.

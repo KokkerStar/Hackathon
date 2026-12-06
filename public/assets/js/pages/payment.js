@@ -1,6 +1,6 @@
 // "Płatność Swapcoinami": payment summary with the Swap it commission (simulation – no API call is made).
 // payment.html?listing=ID prefills the price of a priced listing; payment.html?amount=N prefills an amount (in SC).
-// Settlement and tiers stay in whole SC; the screen shows PLN as the main value (1 PLN = 13 SC, lib/money.js).
+// Settlement and tiers stay in whole SC; SC is the main (bold) value with its PLN equivalent below (1 PLN = 13 SC, lib/money.js).
 import { apiGet } from '../lib/api.js';
 import { h, prefersReducedMotion } from '../lib/dom.js';
 import { formatSc } from '../lib/format.js';
@@ -28,31 +28,31 @@ const els = {
   convert: $('pay-convert'),
   hint: $('pay-amount-hint'),
   error: $('pay-amount-error'),
-  amount: $('pay-amount'),
-  amountSc: $('pay-amount-sc'),
+  amount: $('pay-amount-sc'),
+  amountPln: $('pay-amount-pln'),
   rate: $('pay-rate'),
-  fee: $('pay-fee'),
-  feeSc: $('pay-fee-sc'),
-  total: $('pay-total'),
-  totalSc: $('pay-total-sc'),
+  fee: $('pay-fee-sc'),
+  feePln: $('pay-fee-pln'),
+  total: $('pay-total-sc'),
+  totalPln: $('pay-total-pln'),
   balance: $('pay-balance'),
-  after: $('pay-balance-after'),
-  afterSc: $('pay-balance-after-sc'),
+  after: $('pay-balance-after-sc'),
+  afterPln: $('pay-balance-after-pln'),
   funds: $('pay-funds'),
   submit: $('pay-submit'),
   submitNote: $('pay-submit-note'),
   done: $('pay-done'),
   doneTitle: $('pay-done-title'),
-  doneAmount: $('pay-done-amount'),
-  doneAmountSc: $('pay-done-amount-sc'),
+  doneAmount: $('pay-done-amount-sc'),
+  doneAmountPln: $('pay-done-amount-pln'),
   doneRate: $('pay-done-rate'),
-  doneFee: $('pay-done-fee'),
-  doneFeeSc: $('pay-done-fee-sc'),
-  doneTotal: $('pay-done-total'),
-  doneTotalSc: $('pay-done-total-sc'),
-  doneAfter: $('pay-done-after'),
-  doneAfterSc: $('pay-done-after-sc'),
-  doneAfterScWrap: $('pay-done-after-sc-wrap'),
+  doneFee: $('pay-done-fee-sc'),
+  doneFeePln: $('pay-done-fee-pln'),
+  doneTotal: $('pay-done-total-sc'),
+  doneTotalPln: $('pay-done-total-pln'),
+  doneAfter: $('pay-done-after-sc'),
+  doneAfterPln: $('pay-done-after-pln'),
+  doneAfterPlnWrap: $('pay-done-after-pln-wrap'),
   doneBack: $('pay-done-back'),
   change: $('pay-change'),
   tiers: $('pay-tiers'),
@@ -62,13 +62,13 @@ const els = {
   calc: $('pay-calc'),
   live: $('pay-tier-live'),
   moreExample: $('pay-more-example'),
-  moreCap: $('pay-more-cap'),
-  moreAbove: $('pay-more-above'),
+  moreTop: $('pay-more-top'),
   morePln: $('pay-more-pln'),
 };
 
 const LAST = COMMISSION_TIERS.length - 1;
-const TOP = COMMISSION_TIERS[LAST].max;
+// Example amount for the open-ended last tier in the "Przykład" column (the other tiers use their upper limit).
+const OPEN_TIER_EXAMPLE = 10000;
 const DASH = '—';
 const NBSP = '\u00a0';
 const SUBMIT_NOTE = els.submitNote.textContent;
@@ -82,7 +82,7 @@ const state = {
   balanceLoaded: false,
   listing: null,
   noPayment: null, // 'free' when the listing has no payment at all
-  unit: 'pln', // unit of the amount field: 'pln' | 'sc'
+  unit: 'sc', // unit of the amount field: 'sc' (default, SC is the primary unit) | 'pln'
   tierIndex: -1, // tier shown in the table
   announcedTier: -1, // last tier read out by the live region
 };
@@ -93,7 +93,7 @@ const header = mountHeader();
 renderTiers();
 renderStaticCopy();
 wireForm();
-setUnit('pln', { convert: false });
+setUnit('sc', { convert: false });
 update({ announce: false });
 
 header.user.then((user) => {
@@ -125,8 +125,10 @@ function plnInputValue(sc) {
   return `${Math.floor(g / 100)},${String(g % 100).padStart(2, '0')}`;
 }
 
-const tierName = (i) => (i === LAST ? `${COMMISSION_TIERS[i].label} i więcej` : COMMISSION_TIERS[i].label);
-const tierPlnName = (i) => (i === LAST ? `${tierPlnLabel(COMMISSION_TIERS[i])} i więcej` : tierPlnLabel(COMMISSION_TIERS[i]));
+/** Amount shown in the tier table's example column: the tier's upper limit, or OPEN_TIER_EXAMPLE for the open last tier. */
+function tierExample(tier) {
+  return Number.isFinite(tier.max) ? tier.max : OPEN_TIER_EXAMPLE;
+}
 
 function guard(err) {
   if (isAuthError(err)) {
@@ -147,32 +149,33 @@ function renderTiers() {
         h(
           'th',
           { scope: 'row', class: 'pay-table__range' },
-          h('span', { class: 'pay-table__label' }, tierPlnLabel(tier)),
-          h('span', { class: 'pay-table__sub' }, tier.label),
+          h('span', { class: 'pay-table__label' }, tier.label),
+          h('span', { class: 'pay-table__sub' }, tierPlnLabel(tier)),
           h('span', { class: 'pay-table__pill', hidden: true }),
         ),
         h('td', { class: 'pay-table__rate' }, formatRate(tier.rate)),
-        h(
-          'td',
-          { class: 'pay-table__example' },
-          h('span', { class: 'pay-table__ex' }, h('span', {}, formatScAsPln(tier.max)), ' ', h('span', {}, `→${NBSP}${formatScAsPln(commissionFor(tier.max))}`)),
-          h('span', { class: 'pay-table__sub' }, `${formatSc(tier.max)} → ${formatSc(commissionFor(tier.max))}`),
-        ),
+        exampleCell(tierExample(tier)),
       ),
     ),
   );
-  els.tiersFoot.replaceChildren(
-    `Kwoty powyżej ${formatScAsPln(TOP)} (${formatSc(TOP)}) – stawka ${formatRate(COMMISSION_TIERS[LAST].rate)}.`,
-    h('br'),
-    `Przelicznik: 1${NBSP}PLN = ${SC_PER_PLN}${NBSP}SC.`,
-  );
+  els.tiersFoot.textContent = `Przelicznik: 1${NBSP}PLN = ${SC_PER_PLN}${NBSP}SC.`;
   if ('ResizeObserver' in window) new ResizeObserver(() => placeMarker(false)).observe(els.tiers);
 }
 
-function highlightTier(index, amount) {
+/** "2 000 SC → 40 SC" (main) with "153,85 PLN → 3,08 PLN" below. */
+function exampleCell(amount) {
+  const fee = commissionFor(amount);
+  return h(
+    'td',
+    { class: 'pay-table__example' },
+    h('span', { class: 'pay-table__ex' }, h('span', {}, formatSc(amount)), ' ', h('span', {}, `→${NBSP}${formatSc(fee)}`)),
+    h('span', { class: 'pay-table__sub' }, h('span', {}, formatScAsPln(amount)), ' ', h('span', {}, `→${NBSP}${formatScAsPln(fee)}`)),
+  );
+}
+
+function highlightTier(index) {
   const changed = index !== state.tierIndex;
   state.tierIndex = index;
-  const above = index === LAST && amount > TOP;
   for (const row of els.tiersBody.rows) {
     const active = Number(row.dataset.tier) === index;
     row.classList.toggle('is-active', active);
@@ -180,7 +183,7 @@ function highlightTier(index, amount) {
     else row.removeAttribute('aria-current');
     const pill = row.querySelector('.pay-table__pill');
     pill.hidden = !active;
-    pill.textContent = active ? (above ? `Twoja kwota (powyżej ${formatScAsPln(TOP)})` : 'Twoja kwota') : '';
+    pill.textContent = active ? 'Twoja kwota' : '';
   }
   placeMarker(changed);
 }
@@ -205,7 +208,8 @@ function placeMarker(animate) {
 function announceTier(index, { announce }) {
   if (index === -1) return;
   if (announce && index !== state.announcedTier) {
-    els.live.textContent = `Próg: ${tierPlnName(index)} (${tierName(index)}), stawka ${formatRate(COMMISSION_TIERS[index].rate)}`;
+    const tier = COMMISSION_TIERS[index];
+    els.live.textContent = `Próg: ${tier.label} (${tierPlnLabel(tier)}), stawka ${formatRate(tier.rate)}`;
   }
   state.announcedTier = index;
 }
@@ -219,10 +223,10 @@ function renderStaticCopy() {
     `Przykład: ${formatSc(example)} (${formatScAsPln(example)}) mieści się w progu ${tier.label} (${formatRate(tier.rate)}), więc prowizja to ` +
     `${formatExact(example, tier.rate)}${NBSP}SC, po zaokrągleniu ${formatSc(fee)} (${formatScAsPln(fee)}). ` +
     `Płacisz ${formatSc(example + fee)} (${formatScAsPln(example + fee)}), a wykonawca dostaje ${formatSc(example)}.`;
-  els.moreCap.textContent = `${formatScAsPln(TOP)} (${formatSc(TOP)})`;
-  els.moreAbove.textContent =
-    `Dla każdej kwoty powyżej ${formatScAsPln(TOP)} (${formatSc(TOP)}) obowiązuje najniższa stawka – ${formatRate(COMMISSION_TIERS[LAST].rate)}. ` +
-    `Maksymalna kwota transakcji to ${formatScAsPln(COMMISSION_MAX_AMOUNT)} (${formatSc(COMMISSION_MAX_AMOUNT)}).`;
+  const top = COMMISSION_TIERS[LAST];
+  els.moreTop.textContent =
+    `Ostatni próg nie ma górnej granicy: każda kwota od ${formatSc(top.min)} (${formatScAsPln(top.min)}) wzwyż ma najniższą stawkę – ` +
+    `${formatRate(top.rate)}. Maksymalna kwota transakcji to ${formatSc(COMMISSION_MAX_AMOUNT)} (${formatScAsPln(COMMISSION_MAX_AMOUNT)}).`;
   els.morePln.textContent =
     `Przelicznik platformy to 1${NBSP}PLN = ${SC_PER_PLN}${NBSP}SC. Rozliczamy się w pełnych Swapcoinach: najpierw liczymy kwotę i prowizję w SC, ` +
     `a dopiero potem pokazujemy ich równowartość w złotówkach, zaokrągloną do grosza. Dlatego „Do zapłaty” w PLN może różnić się o 1${NBSP}grosz ` +
@@ -237,7 +241,7 @@ function wireForm() {
   els.input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !els.submit.disabled) simulate();
   });
-  for (const radio of [els.unitPln, els.unitSc]) {
+  for (const radio of [els.unitSc, els.unitPln]) {
     radio.addEventListener('change', () => {
       if (radio.checked) setUnit(radio.value, { convert: true });
     });
@@ -305,23 +309,23 @@ function payerBalance() {
   return viewerPays() ? state.balance : null;
 }
 
-/** Main PLN value + secondary SC line (sc null → dash, SC line hidden). */
-function setMoney(mainEl, scEl, sc, { scText } = {}) {
+/** Main (bold) SC value + PLN equivalent below (sc null → dash, PLN line hidden). */
+function setMoney(scEl, plnEl, sc, { scText } = {}) {
   const known = sc !== null && sc !== undefined;
-  setValue(mainEl, known ? formatScAsPln(sc) : DASH);
-  setValue(scEl, known ? (scText ?? formatSc(sc)) : '');
-  scEl.parentElement.hidden = !known;
+  setValue(scEl, known ? (scText ?? formatSc(sc)) : DASH);
+  setValue(plnEl, known ? formatScAsPln(sc) : '');
+  plnEl.parentElement.hidden = !known;
 }
 
 function renderBalance() {
   if (state.balance === null || !Number.isFinite(state.balance)) return;
   if (!els.balanceMain) {
-    els.balanceMain = h('span', { class: 'pay-val__main' });
-    els.balanceSc = h('span', { id: 'pay-balance-sc' });
-    els.balance.replaceChildren(els.balanceMain, h('span', { class: 'pay-val__sc' }, h('span', { class: 'visually-hidden' }, ', czyli '), els.balanceSc));
+    els.balanceMain = h('span', { class: 'pay-val__main', id: 'pay-balance-sc' });
+    els.balancePln = h('span', { id: 'pay-balance-pln' });
+    els.balance.replaceChildren(els.balanceMain, h('span', { class: 'pay-val__sub' }, h('span', { class: 'visually-hidden' }, ', czyli '), els.balancePln));
   }
-  setValue(els.balanceMain, formatScAsPln(state.balance));
-  setValue(els.balanceSc, formatBalance(state.balance));
+  setValue(els.balanceMain, formatBalance(state.balance));
+  setValue(els.balancePln, formatScAsPln(state.balance));
 }
 
 function update({ announce }) {
@@ -341,15 +345,15 @@ function update({ announce }) {
   els.hint.hidden = Boolean(error);
 
   els.convert.hidden = !valid;
-  if (valid) setValue(els.convert, state.unit === 'pln' ? `= ${formatSc(b.amount)}` : `≈ ${formatScAsPln(b.amount)}`);
+  if (valid) renderConvert(b.amount);
 
-  setMoney(els.amount, els.amountSc, valid ? b.amount : null);
+  setMoney(els.amount, els.amountPln, valid ? b.amount : null);
   els.rate.textContent = valid ? `(${formatRate(b.rate)})` : '';
-  setMoney(els.fee, els.feeSc, valid ? b.fee : null);
-  setMoney(els.total, els.totalSc, valid ? b.total : null);
+  setMoney(els.fee, els.feePln, valid ? b.fee : null);
+  setMoney(els.total, els.totalPln, valid ? b.total : null);
   renderBalance();
   const after = valid && b.balanceAfter !== null ? b.balanceAfter : null;
-  setMoney(els.after, els.afterSc, after, { scText: after === null ? '' : formatBalance(after) });
+  setMoney(els.after, els.afterPln, after, { scText: after === null ? '' : formatBalance(after) });
   els.after.parentElement.classList.toggle('is-negative', after !== null && after < 0);
 
   const short = valid && !b.sufficient;
@@ -359,9 +363,11 @@ function update({ announce }) {
       h(
         'p',
         {},
-        h('strong', {}, `Brakuje Ci ${formatScAsPln(b.shortfall)} (${formatSc(b.shortfall)})`),
+        h('strong', {}, `Brakuje Ci ${formatSc(b.shortfall)}`),
+        ` (${formatScAsPln(b.shortfall)})`,
         ' – na tę płatność potrzebujesz ',
-        `${formatScAsPln(b.total)} (${formatSc(b.total)})`,
+        h('strong', {}, formatSc(b.total)),
+        ` (${formatScAsPln(b.total)})`,
         '.',
       ),
       h('a', { class: 'sc-error__link', href: 'profile.html#wallet' }, 'Jak zdobyć Swapcoiny'),
@@ -373,9 +379,18 @@ function update({ announce }) {
   setValue(els.submitNote, SUBMIT_NOTE);
   els.submit.setAttribute('aria-describedby', short ? 'pay-funds pay-submit-note' : valid ? 'pay-submit-note' : 'pay-amount-hint pay-submit-note');
 
-  highlightTier(b.tierIndex, b.amount ?? 0);
+  highlightTier(b.tierIndex);
   announceTier(b.tierIndex, { announce });
   renderCalc(b);
+}
+
+/** Pill under the field: the other unit of the typed amount; SC is bold, PLN is a plain equivalent. */
+function renderConvert(sc) {
+  const text = state.unit === 'pln' ? `= ${formatSc(sc)}` : `≈ ${formatScAsPln(sc)}`;
+  if (els.convert.textContent === text) return;
+  els.convert.classList.toggle('pay-convert--sc', state.unit === 'pln');
+  // One wrapping span: the pill is inline-flex, which would trim the space after "=" in a bare text node.
+  els.convert.replaceChildren(state.unit === 'pln' ? h('span', {}, '= ', h('strong', {}, formatSc(sc))) : text);
 }
 
 function setValue(el, text) {
@@ -396,7 +411,7 @@ function renderCalc(b) {
       { class: 'pay-calc__formula' },
       `${formatSc(b.amount)} × ${formatRate(b.rate)} = `,
       rounded ? [`${exact}`, h('span', { class: 'pay-calc__round' }, ` →${NBSP}`), h('strong', {}, formatSc(b.fee))] : h('strong', {}, formatSc(b.fee)),
-      h('span', { class: 'pay-calc__pln' }, ` ≈${NBSP}`, h('strong', {}, formatScAsPln(b.fee))),
+      h('span', { class: 'pay-calc__pln' }, ` ≈${NBSP}${formatScAsPln(b.fee)}`),
     ),
     // Native replaceChildren() would render null as the text "null", so the optional note is spread in.
     ...(rounded ? [h('span', { class: 'pay-calc__note' }, 'Prowizję zaokrąglamy do pełnych SC, potem przeliczamy na złote.')] : []),
@@ -418,14 +433,14 @@ function renderNoPayment() {
   els.hint.textContent = 'Ogłoszenie za darmo – nie ma kwoty do wpisania.';
   els.convert.hidden = true;
 
-  setMoney(els.amount, els.amountSc, 0);
+  setMoney(els.amount, els.amountPln, 0);
   els.rate.textContent = '';
   setValue(els.fee, 'nie dotyczy');
-  els.feeSc.parentElement.hidden = true;
-  setMoney(els.total, els.totalSc, 0);
+  els.feePln.parentElement.hidden = true;
+  setMoney(els.total, els.totalPln, 0);
   renderBalance();
-  if (state.balance !== null && Number.isFinite(state.balance)) setMoney(els.after, els.afterSc, state.balance, { scText: formatBalance(state.balance) });
-  else setMoney(els.after, els.afterSc, null);
+  if (state.balance !== null && Number.isFinite(state.balance)) setMoney(els.after, els.afterPln, state.balance, { scText: formatBalance(state.balance) });
+  else setMoney(els.after, els.afterPln, null);
   els.after.parentElement.classList.toggle('is-negative', state.balance !== null && state.balance < 0);
   els.funds.hidden = true;
 
@@ -471,7 +486,7 @@ function retryWallet() {
   loadWallet();
 }
 
-/** Prefill from an SC amount: shown in the current unit (PLN by default). */
+/** Prefill from an SC amount: shown in the current unit (SC by default). */
 function prefillSc(sc) {
   els.input.value = state.unit === 'pln' ? plnInputValue(sc) : String(sc);
 }
@@ -583,16 +598,16 @@ function simulate() {
   const { sc } = readAmount(els.input.value, state.unit);
   const b = paymentBreakdown(sc, payerBalance());
   if (b.amount === null || !b.sufficient) return;
-  els.doneAmount.textContent = formatScAsPln(b.amount);
-  els.doneAmountSc.textContent = formatSc(b.amount);
+  els.doneAmount.textContent = formatSc(b.amount);
+  els.doneAmountPln.textContent = formatScAsPln(b.amount);
   els.doneRate.textContent = `(${formatRate(b.rate)})`;
-  els.doneFee.textContent = formatScAsPln(b.fee);
-  els.doneFeeSc.textContent = formatSc(b.fee);
-  els.doneTotal.textContent = formatScAsPln(b.total);
-  els.doneTotalSc.textContent = formatSc(b.total);
-  els.doneAfter.textContent = b.balanceAfter === null ? DASH : formatScAsPln(b.balanceAfter);
-  els.doneAfterSc.textContent = b.balanceAfter === null ? '' : formatBalance(b.balanceAfter);
-  els.doneAfterScWrap.hidden = b.balanceAfter === null;
+  els.doneFee.textContent = formatSc(b.fee);
+  els.doneFeePln.textContent = formatScAsPln(b.fee);
+  els.doneTotal.textContent = formatSc(b.total);
+  els.doneTotalPln.textContent = formatScAsPln(b.total);
+  els.doneAfter.textContent = b.balanceAfter === null ? DASH : formatBalance(b.balanceAfter);
+  els.doneAfterPln.textContent = b.balanceAfter === null ? '' : formatScAsPln(b.balanceAfter);
+  els.doneAfterPlnWrap.hidden = b.balanceAfter === null;
   els.form.hidden = true;
   els.done.hidden = false;
   placeMarker(false);
