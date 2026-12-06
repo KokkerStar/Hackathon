@@ -165,12 +165,12 @@ function renderTiers() {
 /** "2 000 SC → 40 SC" (main) with "153,85 PLN → 3,08 PLN" below. */
 function exampleCell(amount) {
   const fee = commissionFor(amount);
-  return h(
-    'td',
-    { class: 'pay-table__example' },
-    h('span', { class: 'pay-table__ex' }, h('span', {}, formatSc(amount)), ' ', h('span', {}, `→${NBSP}${formatSc(fee)}`)),
-    h('span', { class: 'pay-table__sub' }, h('span', {}, formatScAsPln(amount)), ' ', h('span', {}, `→${NBSP}${formatScAsPln(fee)}`)),
-  );
+  // return h(
+  //   'td',
+  //   { class: 'pay-table__example' },
+  //   h('span', { class: 'pay-table__ex' }, h('span', {}, formatSc(amount)), ' ', h('span', {}, `→${NBSP}${formatSc(fee)}`)),
+  //   h('span', { class: 'pay-table__sub' }, h('span', {}, formatScAsPln(amount)), ' ', h('span', {}, `→${NBSP}${formatScAsPln(fee)}`)),
+  // );
 }
 
 function highlightTier(index) {
