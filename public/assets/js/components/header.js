@@ -1,8 +1,9 @@
-// Site header: wordmark, "Dodaj ogłoszenie" and the auth slot (#auth-slot, wired in Task 5).
+// Site header: wordmark, "Dodaj ogłoszenie" and the auth slot (#auth-slot): balance chip (→ profile), "Moje",
+// light/dark toggle, login/logout.
 import { h } from '../lib/dom.js';
 import { icon } from './icons.js';
 import { fetchMe, logout, loginUrl } from '../lib/auth.js';
-import { initials } from './contactCard.js';
+import { themeToggle } from './themeToggle.js';
 import { formatSc } from '../lib/format.js';
 import { balanceLabel } from '../lib/wallet.js';
 import { showFlashToast } from './toast.js';
@@ -41,7 +42,12 @@ export function updateBalanceChip(root, balance) {
 export function renderAuthSlot(slot, user = null) {
   if (!user) {
     slot.replaceChildren(
-      h('a', { class: 'btn btn--ghost btn--sm', href: loginUrl() }, icon('user', { size: 18 }), h('span', {}, 'Zaloguj się')),
+      h(
+        'span',
+        { class: 'auth-user' },
+        themeToggle(),
+        h('a', { class: 'btn btn--ghost btn--sm', href: loginUrl() }, icon('user', { size: 18 }), h('span', {}, 'Zaloguj się')),
+      ),
     );
     return;
   }
@@ -61,18 +67,7 @@ export function renderAuthSlot(slot, user = null) {
         icon('inbox', { size: 18 }),
         h('span', {}, 'Moje'),
       ),
-      h(
-        'a',
-        {
-          class: 'auth-user__name',
-          href: 'profile.html',
-          title: `Twój profil – ${user.display_name}`,
-          'aria-label': `Twój profil – ${user.display_name}`,
-          'aria-current': onPage('profile.html') ? 'page' : null,
-        },
-        h('span', { class: 'avatar avatar--sm', 'aria-hidden': 'true' }, initials(user.display_name)),
-        h('span', { class: 'auth-user__label' }, user.display_name),
-      ),
+      themeToggle(),
       h(
         'button',
         {

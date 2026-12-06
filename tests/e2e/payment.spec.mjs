@@ -410,20 +410,21 @@ test('tier table: SC ranges first with PLN below, open last tier "4 001 SC i wi�
   await openPayment(page, '');
   const rows = page.locator('#commission-table tbody tr');
   await expect(rows).toHaveCount(4);
-  // [SC range, PLN range, rate, SC example, PLN example]
+  // The "Przykład" column was removed on main (5ff0496): only range and rate are shown.
+  await expect(page.locator('#commission-table thead')).not.toContainText('Przykład');
+  await expect(page.locator('#commission-table .pay-table__ex')).toHaveCount(0);
+  // [SC range, PLN range, rate]
   const expected = [
-    [/^do 2\s000\sSC$/, /^do 153,85\sPLN$/, '2%', /^2\s000\sSC →\s40\sSC$/, /^153,85\sPLN →\s3,08\sPLN$/],
-    [/^2\s001–3\s000\sSC$/, /^153,92–230,77\sPLN$/, '1,5%', /^3\s000\sSC →\s45\sSC$/, /^230,77\sPLN →\s3,46\sPLN$/],
-    [/^3\s001–4\s000\sSC$/, /^230,85–307,69\sPLN$/, '1%', /^4\s000\sSC →\s40\sSC$/, /^307,69\sPLN →\s3,08\sPLN$/],
-    [/^4\s001\sSC i więcej$/, /^od 307,77\sPLN$/, '0,5%', /^10\s000\sSC →\s50\sSC$/, /^769,23\sPLN →\s3,85\sPLN$/],
+    [/^do 2\s000\sSC$/, /^do 153,85\sPLN$/, '2%'],
+    [/^2\s001–3\s000\sSC$/, /^153,92–230,77\sPLN$/, '1,5%'],
+    [/^3\s001–4\s000\sSC$/, /^230,85–307,69\sPLN$/, '1%'],
+    [/^4\s001\sSC i więcej$/, /^od 307,77\sPLN$/, '0,5%'],
   ];
-  for (const [i, [range, plnRange, rate, ex, exPln]] of expected.entries()) {
+  for (const [i, [range, plnRange, rate]] of expected.entries()) {
     const row = rows.nth(i);
     await expect(row.locator('.pay-table__label')).toHaveText(range);
     await expect(row.locator('th .pay-table__sub')).toHaveText(plnRange);
     await expect(row.locator('.pay-table__rate')).toHaveText(rate);
-    await expect(row.locator('.pay-table__ex')).toHaveText(ex);
-    await expect(row.locator('.pay-table__example .pay-table__sub')).toHaveText(exPln);
     // SC label comes before the PLN line in the range cell.
     const labelFirst = await row.locator('th').evaluate((th) => th.firstElementChild.classList.contains('pay-table__label'));
     expect(labelFirst).toBe(true);
