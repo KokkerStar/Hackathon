@@ -79,7 +79,10 @@ test('tierPlnLabel', () => {
   assert.equal(tierPlnLabel(COMMISSION_TIERS[0]), `do 153,85${N}PLN`);
   assert.equal(tierPlnLabel(COMMISSION_TIERS[1]), `153,92–230,77${N}PLN`);
   assert.equal(tierPlnLabel(COMMISSION_TIERS[2]), `230,85–307,69${N}PLN`);
-  assert.equal(tierPlnLabel(COMMISSION_TIERS[3]), `307,77–384,62${N}PLN`);
+  // open-ended last tier: no upper limit
+  assert.equal(tierPlnLabel(COMMISSION_TIERS[3]), `od 307,77${N}PLN`);
+  assert.equal(tierPlnLabel({ min: 4001, max: Infinity }), `od 307,77${N}PLN`);
+  for (const t of COMMISSION_TIERS) assert.doesNotMatch(tierPlnLabel(t), /Infinity|NaN|—/);
 });
 
 test('paymentBreakdownPln: converts SC total, not sum of parts', () => {

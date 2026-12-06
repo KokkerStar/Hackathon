@@ -19,13 +19,13 @@ test('COMMISSION_TIERS: frozen, four tiers, contiguous', () => {
     if (i > 0) assert.equal(t.min, COMMISSION_TIERS[i - 1].max + 1);
   });
   assert.equal(COMMISSION_TIERS[0].min, 1);
-  assert.equal(COMMISSION_TIERS[3].max, 5000);
+  assert.deepEqual(COMMISSION_TIERS.map((t) => t.max), [2000, 3000, 4000, Infinity]);
   assert.deepEqual(COMMISSION_TIERS.map((t) => t.rate), [0.02, 0.015, 0.01, 0.005]);
   assert.deepEqual(COMMISSION_TIERS.map((t) => t.label), [
     'do 2 000 SC',
     '2 001–3 000 SC',
     '3 001–4 000 SC',
-    '4 001–5 000 SC',
+    '4 001 SC i więcej',
   ]);
   assert.equal(COMMISSION_MAX_AMOUNT, 1300000);
 });
@@ -46,11 +46,23 @@ test('normalizeAmount: invalid inputs give null', () => {
 });
 
 test('commissionTierIndex: boundaries', () => {
-  const cases = [[1, 0], [2000, 0], [2001, 1], [3000, 1], [3001, 2], [4000, 2], [4001, 3], [5000, 3], [5001, 3], [1300000, 3]];
+  const cases = [[1, 0], [2000, 0], [2001, 1], [3000, 1], [3001, 2], [4000, 2], [4001, 3], [5000, 3], [5001, 3], [6000, 3], [10000, 3], [1300000, 3]];
   for (const [a, i] of cases) assert.equal(commissionTierIndex(a), i, String(a));
   assert.equal(commissionTierIndex(null), -1);
   assert.equal(commissionTierIndex(0), -1);
   assert.equal(commissionTierIndex(NaN), -1);
+});
+
+test('last tier is open-ended: no upper limit up to COMMISSION_MAX_AMOUNT', () => {
+  const last = COMMISSION_TIERS[COMMISSION_TIERS.length - 1];
+  assert.equal(last.min, 4001);
+  assert.equal(last.max, Infinity);
+  for (const a of [4001, 5000, 5001, 10000, 999999, COMMISSION_MAX_AMOUNT]) {
+    assert.equal(commissionTierIndex(a), COMMISSION_TIERS.length - 1, String(a));
+    assert.equal(commissionRate(a), 0.005, String(a));
+  }
+  // every other tier is closed
+  COMMISSION_TIERS.slice(0, -1).forEach((t) => assert.ok(Number.isFinite(t.max)));
 });
 
 test('commissionRate: per tier and 0 without tier', () => {
@@ -74,6 +86,8 @@ test('commissionFor: whole amount x tier rate, rounded half up', () => {
   assert.equal(commissionFor(4000), 40);
   assert.equal(commissionFor(5000), 25);
   assert.equal(commissionFor(5001), 25);
+  assert.equal(commissionFor(6000), 30);
+  assert.equal(commissionFor(10000), 50);
   assert.equal(commissionFor(1300000), 6500);
   assert.equal(commissionFor(null), 0);
   assert.equal(commissionFor(0), 0);

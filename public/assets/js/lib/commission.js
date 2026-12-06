@@ -8,7 +8,8 @@ export const COMMISSION_TIERS = Object.freeze([
   Object.freeze({ min: 1, max: 2000, rate: 0.02, label: `do 2${NBSP}000${NBSP}SC` }),
   Object.freeze({ min: 2001, max: 3000, rate: 0.015, label: `2${NBSP}001–3${NBSP}000${NBSP}SC` }),
   Object.freeze({ min: 3001, max: 4000, rate: 0.01, label: `3${NBSP}001–4${NBSP}000${NBSP}SC` }),
-  Object.freeze({ min: 4001, max: 5000, rate: 0.005, label: `4${NBSP}001–5${NBSP}000${NBSP}SC` }),
+  // Last tier is open-ended: every amount from 4 001 SC up to COMMISSION_MAX_AMOUNT uses 0,5%.
+  Object.freeze({ min: 4001, max: Infinity, rate: 0.005, label: `4${NBSP}001${NBSP}SC i więcej` }),
 ]);
 
 /** Listing price cap in whole Swapcoins. */
@@ -27,12 +28,11 @@ export function normalizeAmount(value) {
   return n;
 }
 
-/** Tier index 0..3 (amounts above the last tier use the last one); -1 for an invalid amount. */
+/** Tier index 0..3 (the last tier has no upper limit); -1 for an invalid amount. */
 export function commissionTierIndex(amount) {
   const n = normalizeAmount(amount);
   if (n === null) return -1;
-  const i = COMMISSION_TIERS.findIndex((t) => n <= t.max);
-  return i === -1 ? COMMISSION_TIERS.length - 1 : i;
+  return COMMISSION_TIERS.findIndex((t) => n <= t.max);
 }
 
 export function commissionRate(amount) {
