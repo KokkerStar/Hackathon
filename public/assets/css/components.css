@@ -75,6 +75,7 @@
 .field { display: grid; gap: var(--s-1); min-width: 0; }
 .field__label { font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+.field-row--stacked { grid-template-columns: 1fr; }
 .field-error { color: var(--danger); font-size: var(--fs-sm); font-weight: 600; }
 
 /* ---------- Search & toolbar ---------- */

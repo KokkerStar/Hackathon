@@ -172,7 +172,7 @@ export function filterPanel({ categories, cities, onChange, onReset, onClose }) 
         'Dostępność',
         h(
           'div',
-          { class: 'field-row' },
+          { class: 'field-row field-row--stacked' },
           h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Od dnia'), dateFrom),
           h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Do dnia'), dateTo),
         ),
