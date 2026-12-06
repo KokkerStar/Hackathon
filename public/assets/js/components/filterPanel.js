@@ -1,7 +1,7 @@
 // Filter form (categories, location, price, availability). Same element is a bottom sheet on mobile
 // and a sticky sidebar on ≥1024 px – layout is CSS; open/close is driven by the board page.
 import { h, debounce } from '../lib/dom.js';
-import { RADII, hasOrigin, parseScInt } from '../lib/filters.js';
+import { RADII, activeFilterCount, hasOrigin, parseScInt } from '../lib/filters.js';
 import { pluralPl } from '../lib/format.js';
 import { icon } from './icons.js';
 import { toast } from './toast.js';
@@ -132,6 +132,7 @@ export function filterPanel({ categories, cities, onChange, onReset, onClose }) 
   const dateTo = h('input', { id: 'f-to', class: 'input', type: 'date', onChange: () => onChange({ availableTo: dateTo.value || '' }) });
 
   const showResults = h('button', { type: 'button', class: 'btn btn--primary filters__show', onClick: () => onClose() }, 'Pokaż wyniki');
+  const clearButton = h('button', { type: 'button', class: 'btn btn--ghost', onClick: () => onReset() }, 'Wyczyść');
 
   const el = h(
     'div',
@@ -180,7 +181,7 @@ export function filterPanel({ categories, cities, onChange, onReset, onClose }) 
     h(
       'div',
       { class: 'filters__foot' },
-      h('button', { type: 'button', class: 'btn btn--ghost', onClick: () => onReset() }, 'Wyczyść'),
+      clearButton,
       showResults,
     ),
   );
@@ -191,6 +192,7 @@ export function filterPanel({ categories, cities, onChange, onReset, onClose }) 
 
   function update(f, total) {
     current = f;
+    clearButton.disabled = activeFilterCount(f) === 0;
     for (const [id, input] of catInputs) input.checked = f.categories.includes(id);
     for (const [t, input] of priceInputs) input.checked = f.priceTypes.includes(t);
 
