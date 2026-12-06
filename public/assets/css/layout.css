@@ -244,11 +244,7 @@ body.sheet-open { overflow: hidden; }
 }
 .input[aria-invalid="true"] { border-color: var(--danger); }
 .auth-user { gap: var(--s-2); }
-.auth-user__name { display: inline-flex; align-items: center; gap: var(--s-2); color: var(--ink-2); font-size: var(--fs-sm); }
-.avatar--sm { width: 28px; height: 28px; font-size: 0.6875rem; }
-@media (max-width: 1023px) { .auth-user__label { display: none; } }
 .auth-user__logout { margin-left: var(--s-1); }
-@media (max-width: 479px) { .auth-user__name { display: none; } }
 
 /* ---------- "Moje" page ---------- */
 .page-me main { padding-block: var(--s-5) var(--s-7); }
@@ -285,10 +281,15 @@ body.sheet-open { overflow: hidden; }
   .auth-aside__title { font-size: var(--fs-2xl); }
 }
 
-/* ---------- Header: Swapcoin balance + profile link ---------- */
-.auth-user__name { text-decoration: none; min-height: var(--tap); padding-inline: var(--s-1); border-radius: var(--r-pill); }
-.auth-user__name:hover { color: var(--ink); }
-.auth-user__name:hover .avatar, .auth-user__name[aria-current="page"] .avatar { background: var(--brand); color: var(--brand-ink); }
+/* ---------- Header: Swapcoin balance (→ profile) + light/dark toggle ---------- */
+.theme-toggle { flex: none; color: var(--ink-2); }
+.theme-toggle:focus-visible { border-radius: var(--r-pill); }
+.theme-toggle .icon { transition: transform 300ms var(--ease); }
+.theme-toggle:hover .icon { transform: rotate(-15deg); }
+/* brief colour cross-fade while switching themes (class set by themeToggle.js; skipped for reduced motion) */
+.theme-anim, .theme-anim *, .theme-anim *::before, .theme-anim *::after {
+  transition: background-color 250ms ease, border-color 250ms ease, color 250ms ease, fill 250ms ease !important;
+}
 /* small phones: brand + Dodaj + saldo + Moje – the balance chip is the way to the profile */
 @media (max-width: 479px) {
   .site-header__actions { gap: 6px; }
